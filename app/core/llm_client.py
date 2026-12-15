@@ -8,9 +8,9 @@ from urllib.parse import urlencode, urlsplit
 
 import httpx
 
-from app import local_notes
-from app.config import API_PROTOCOLS, AppSettings, redact_secrets
-from app.model_protocols import (
+from app.core import local_notes
+from app.core.config import API_PROTOCOLS, AppSettings, redact_secrets
+from app.core.model_protocols import (
     GEMINI_MODEL, LOCAL_APIS, LOOPBACK, chat_request, chat_text, model_base_url, model_names, request_headers,
 )
 

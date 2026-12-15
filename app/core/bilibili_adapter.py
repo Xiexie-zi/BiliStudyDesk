@@ -11,8 +11,8 @@ from urllib.parse import urljoin
 
 import httpx
 
-from app.config import DEMO_BVID, redact_secrets
-from app.parsers import InvalidBilibiliInputError, ParsedLink, _extract_page_from_url, parse_bilibili_input
+from app.core.config import DEMO_BVID, redact_secrets
+from app.core.parsers import InvalidBilibiliInputError, ParsedLink, _extract_page_from_url, parse_bilibili_input
 
 
 CookieSource = str | io.StringIO
@@ -253,7 +253,7 @@ def filter_and_select_subtitle_track(
 
 
 def _parse_subtitle_payload(payload: str, ext: str = "") -> list[dict[str, Any]]:
-    from app.transcriber import parse_subtitle_text
+    from app.core.transcriber import parse_subtitle_text
 
     return parse_subtitle_text(payload, ext_hint=ext)
 

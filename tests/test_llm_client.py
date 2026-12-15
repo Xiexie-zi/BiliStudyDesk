@@ -3,8 +3,8 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from app import llm_client
-from app.config import AppSettings
+from app.core import llm_client
+from app.core.config import AppSettings
 
 
 @pytest.fixture

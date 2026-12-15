@@ -72,9 +72,9 @@ function showSavedMode(s) {
   notice("savedProvider", label + (remote ? " · " + hostLabel(s.llm_base_url) : noAI ? " · 不调用 AI" : " · 本机 CPU"));
   notice("batchProvider", label);
   $("notesPrivacy").textContent = modelPrivacy(s);
-  notice("reviewProvider", qwen ? "推荐卡需要 API 模型或本地规则。请先切换生成方式。" :
-    (remote ? modelPrivacy(s) : "仅字幕模式下，课程卡使用本地规则。") + " 将使用该课程全部已有字幕。", qwen ? "warning" : "");
-  $("btnAnalyze").textContent = remote ? "用 AI 生成所选项目" : "本地生成所选项目";
+  notice("skillProvider", remote
+    ? `${modelPrivacy(s)}（支持自由格式 Markdown 与仓库内置 Skill）`
+    : "「Skill 分析」需要启用模型 API（支持云端 API 或本机 Ollama / LM Studio）。", remote ? "" : "warning");
   $("setProviderMode").value = s.llm_protocol || "openai_compatible";
   $("setLlmBaseUrl").value = s.llm_base_url;
   $("setLlmModel").value = s.llm_model;
@@ -253,7 +253,7 @@ async function modelAction(kind) {
       showSavedMode(saved);
       showContinue();
       notice("modelFeedback", saved.provider_mode !== "local_extractive"
-        ? "已启用 " + (saved.provider_mode === "local_qwen" ? "本机 Qwen" : saved.llm_model) + "。可在开始页或字幕与笔记页发起总结。"
+        ? "已启用 " + (saved.provider_mode === "local_qwen" ? "本机 Qwen" : saved.llm_model) + "。可在开始页、字幕与笔记或 Skill 分析页使用。"
         : "已保存仅生成字幕，生成时不调用 AI。");
     } else if (kind === "test") {
       notice("modelFeedback", "正在测试模型并验证 JSON 响应…");

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from app.parsers import InvalidBilibiliInputError, parse_bilibili_input
+from app.core.parsers import InvalidBilibiliInputError, parse_bilibili_input
 
 
 def test_parse_bare_bvid() -> None:

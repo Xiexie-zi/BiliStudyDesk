@@ -18,7 +18,7 @@ from typing import Any, Callable, Protocol
 
 import numpy as np
 
-from app.bilibili_adapter import resolve_ffmpeg_executable
+from app.core.bilibili_adapter import resolve_ffmpeg_executable
 
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 os.environ.setdefault("HF_HUB_ETAG_TIMEOUT", "15")
@@ -408,7 +408,7 @@ class FasterWhisperTranscriber:
 class SubprocessWhisperTranscriber:
     """在独立子进程运行 Whisper 转写，支持 8 秒连通性预检与毫秒级强制终止取消。"""
 
-    def __init__(self, worker_module: str = "app.whisper_worker", python_exe: str | None = None) -> None:
+    def __init__(self, worker_module: str = "app.core.whisper_worker", python_exe: str | None = None) -> None:
         self.worker_module = worker_module
         self.python_exe = python_exe or sys.executable
 

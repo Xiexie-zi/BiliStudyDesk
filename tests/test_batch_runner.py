@@ -4,7 +4,11 @@ from pathlib import Path
 
 import pytest
 
-from app.batch_runner import (
+from app.core.bilibili_adapter import AudioDownloadResult, CatalogResult, EpisodeMeta, SubtitleFetchResult
+from app.core.config import AppPaths
+from app.core.db import Database, utc_now_iso
+from app.core.transcriber import TranscriptionResult
+from app.services.batch_runner import (
     BatchSelectionItem,
     BatchValidationError,
     add_to_inbox,
@@ -17,10 +21,6 @@ from app.batch_runner import (
     retry_batch_item,
     run_batch,
 )
-from app.bilibili_adapter import AudioDownloadResult, CatalogResult, EpisodeMeta, SubtitleFetchResult
-from app.config import AppPaths
-from app.db import Database, utc_now_iso
-from app.transcriber import TranscriptionResult
 
 
 class FakeAdapter:
@@ -343,8 +343,8 @@ def test_legacy_sqlite_schema_migrates_cleanly(tmp_path: Path) -> None:
 def test_task_manager_watchdog_unblocks_queue_after_cancel_or_delete(tmp_path: Path) -> None:
     import threading
     import time
-    from app.task_manager import BatchTaskManager
-    from app.batch_runner import get_batch_detail
+    from app.services.batch_runner import get_batch_detail
+    from app.services.task_manager import BatchTaskManager
 
     paths = AppPaths.from_root(tmp_path)
     paths.ensure_dirs()
@@ -429,31 +429,36 @@ def test_unsubmitted_batch_not_recovered_and_no_skills_means_collect_only(tmp_pa
     result = run_batch(db, paths, batch["id"], adapter=adapter)
     assert result["status"] == "completed"
     with db.session() as conn:
-        assert not conn.execute("SELECT * FROM skill_runs").fetchall()
+        assert not conn.execute("SELECT * FROM skill_reports").fetchall()
 
 
-def test_batch_keeps_starting_analysis_mode_and_reports_cache_hits(tmp_path: Path) -> None:
+def test_batch_keeps_starting_notes_mode_and_reuses_cached_episode_notes(tmp_path: Path, monkeypatch) -> None:
     paths = AppPaths.from_root(tmp_path)
     paths.ensure_dirs()
     db = Database(paths.db_path)
     cid = _setup_course(db, "BV1Ready0002", 1)
-    batch = create_batch(db, [BatchSelectionItem(cid, [1])])
+    db.save_settings({"provider_mode": "openai_compatible", "llm_base_url": "https://api.example.invalid/v1", "llm_model": "demo", "llm_api_key": "k-123456"})
+    batch = create_batch(db, [BatchSelectionItem(cid, [1])], selected_skills=["episode_notes"])
+
+    monkeypatch.setattr(
+        "app.services.episode_notes.chat_completion",
+        lambda *a, **kw: '{"summary":"简要概览","points":[{"text":"核心要点","segment_id":1}]}',
+    )
 
     class ChangedSettings(FakeAdapter):
         def fetch_episode_subtitles(self, *args, **kwargs):
-            db.save_settings({"provider_mode": "openai_compatible"})
+            # 抓取过程中切回仅字幕，不应影响本批已选的简要笔记生成
+            db.save_settings({"provider_mode": "local_extractive"})
             return super().fetch_episode_subtitles(*args, **kwargs)
 
     adapter = ChangedSettings()
     first = run_batch(db, paths, batch["id"], adapter=adapter)
     assert first["status"] == "completed"
-    assert "本地" in first["items"][0]["stage_detail"]
-    db.save_settings({"provider_mode": "local_extractive"})
+    assert "简要笔记生成完成" in first["items"][0]["stage_detail"]
+    db.save_settings({"provider_mode": "openai_compatible", "llm_base_url": "https://api.example.invalid/v1", "llm_model": "demo", "llm_api_key": "k-123456"})
     second = run_batch(db, paths, batch["id"], adapter=adapter)
     assert second["status"] == "completed" and adapter.subtitle_calls == [1]
-    assert "复用 2 项" in second["items"][0]["stage_detail"]
-    with db.session() as conn:
-        assert conn.execute("SELECT COUNT(*) FROM skill_runs").fetchone()[0] == 2
+    assert "复用已有 AI 笔记" in second["items"][0]["stage_detail"]
 
 
 def test_force_failure_preserves_original_and_does_not_repeat_internal_type_error(tmp_path: Path) -> None:
@@ -489,7 +494,7 @@ def test_force_failure_preserves_original_and_does_not_repeat_internal_type_erro
 
 
 def test_recovery_limits_scope_and_keeps_force_intent(tmp_path: Path) -> None:
-    from app.batch_runner import get_batch_detail, prepare_batch_job
+    from app.services.batch_runner import get_batch_detail, prepare_batch_job
 
     paths = AppPaths.from_root(tmp_path)
     paths.ensure_dirs()
@@ -511,19 +516,20 @@ def test_recovery_limits_scope_and_keeps_force_intent(tmp_path: Path) -> None:
     assert not result["items"][0]["force_transcribe"]
 
 
-def test_single_retry_preserves_pause_and_analysis_failure_is_scoped(tmp_path: Path, monkeypatch) -> None:
+def test_single_retry_preserves_pause_and_notes_failure_is_scoped(tmp_path: Path, monkeypatch) -> None:
     paths = AppPaths.from_root(tmp_path)
     paths.ensure_dirs()
     db = Database(paths.db_path)
     cid = _setup_course(db, "BV1Pause0001", 3)
-    batch = create_batch(db, [BatchSelectionItem(cid, [1, 2, 3])])
+    batch = create_batch(db, [BatchSelectionItem(cid, [1, 2, 3])], selected_skills=["episode_notes"])
     adapter = FakeAdapter({2: "rate_limited"})
+    monkeypatch.setattr("app.services.batch_runner.summarize", lambda *a, **kw: "简要笔记生成完成")
     run_batch(db, paths, batch["id"], adapter=adapter)
 
     def broken(*args, **kwargs):
         raise RuntimeError("分析超时")
 
-    monkeypatch.setattr("app.batch_runner.run_course_skills", broken)
+    monkeypatch.setattr("app.services.batch_runner.summarize", broken)
     adapter.mode_by_page[2] = "human"
     result = retry_batch_item(db, paths, batch["id"], batch["items"][1]["id"], adapter=adapter)
     assert result["status"] == "paused_rate_limit"
@@ -533,36 +539,36 @@ def test_single_retry_preserves_pause_and_analysis_failure_is_scoped(tmp_path: P
     assert result["items"][1]["progress_pct"] == 0
 
 
-def test_analysis_retry_reuses_text_and_finishes_only_covered_failed_items(tmp_path: Path, monkeypatch) -> None:
-    from app.batch_runner import get_batch_detail
+def test_notes_retry_reuses_text_and_finishes_only_targeted_item(tmp_path: Path, monkeypatch) -> None:
+    from app.services.batch_runner import get_batch_detail
 
     paths = AppPaths.from_root(tmp_path)
     paths.ensure_dirs()
     db = Database(paths.db_path)
     cid = _setup_course(db, "BV1Retry0002", 3)
-    batch = create_batch(db, [BatchSelectionItem(cid, [1, 2, 3])])
+    batch = create_batch(db, [BatchSelectionItem(cid, [1, 2, 3])], selected_skills=["episode_notes"])
     adapter = FakeAdapter({3: "login_required"})
     progress = []
 
-    def failing_analysis(*args, progress_callback, **kwargs):
-        progress_callback("正在分析 P2")
-        progress.extend(row["stage_detail"] for row in get_batch_detail(db, batch["id"])["items"][:2])
-        raise RuntimeError("分析失败")
+    def failing_notes(db_arg, ep_id, settings, stopped, progress_cb):
+        progress_cb("正在生成笔记")
+        progress.extend(row["stage_detail"] for row in get_batch_detail(db_arg, batch["id"])["items"][:2])
+        raise RuntimeError("笔记生成失败")
 
     with monkeypatch.context() as patch:
-        patch.setattr("app.batch_runner.run_course_skills", failing_analysis)
+        patch.setattr("app.services.batch_runner.summarize", failing_notes)
         result = run_batch(db, paths, batch["id"], adapter=adapter)
-    assert progress == ["正在分析 P2"] * 2
+    assert "正在生成笔记" in progress
     assert [row["error_code"] for row in result["items"]] == ["skill_failed", "skill_failed", "login_required"]
+    monkeypatch.setattr("app.services.batch_runner.summarize", lambda *a, **kw: "简要笔记生成完成")
     result = retry_batch_item(db, paths, batch["id"], batch["items"][0]["id"], adapter=adapter)
     assert adapter.subtitle_calls == [1, 2, 3] and not adapter.audio_calls
-    assert [row["status"] for row in result["items"]] == ["done", "done", "needs_login"]
-    assert result["items"][0]["stage_detail"] == result["items"][1]["stage_detail"]
-    assert not result["items"][1]["error_code"] and result["items"][1]["progress_pct"] == 100
+    assert [row["status"] for row in result["items"]] == ["done", "failed", "needs_login"]
+    assert not result["items"][0]["error_code"] and result["items"][0]["progress_pct"] == 100
 
 
 def test_shared_cache_survives_deletion_and_corrupt_cache_is_replaced(tmp_path: Path) -> None:
-    from app.batch_runner import get_batches_detail
+    from app.services.batch_runner import get_batches_detail
 
     paths = AppPaths.from_root(tmp_path)
     paths.ensure_dirs()
@@ -589,8 +595,8 @@ def test_shared_cache_survives_deletion_and_corrupt_cache_is_replaced(tmp_path: 
 
 def test_worker_dedup_exception_and_stop_preserve_pending_work(tmp_path: Path) -> None:
     import threading
-    from app.batch_runner import get_batch_detail
-    from app.task_manager import BatchTaskManager
+    from app.services.batch_runner import get_batch_detail
+    from app.services.task_manager import BatchTaskManager
 
     paths = AppPaths.from_root(tmp_path)
     paths.ensure_dirs()
@@ -636,8 +642,8 @@ def test_worker_dedup_exception_and_stop_preserve_pending_work(tmp_path: Path) -
 
 def test_cancelled_worker_cannot_overwrite_its_retried_batch(tmp_path: Path) -> None:
     import threading
-    from app.batch_runner import get_batch_detail
-    from app.task_manager import BatchTaskManager
+    from app.services.batch_runner import get_batch_detail
+    from app.services.task_manager import BatchTaskManager
 
     paths = AppPaths.from_root(tmp_path)
     paths.ensure_dirs()
@@ -683,8 +689,8 @@ def test_cancelled_worker_cannot_overwrite_its_retried_batch(tmp_path: Path) -> 
 
 def test_remove_active_item_cannot_cancel_other_episodes_or_save_stale_results(tmp_path: Path) -> None:
     import threading
-    from app.batch_runner import get_batch_detail
-    from app.task_manager import BatchTaskManager
+    from app.services.batch_runner import get_batch_detail
+    from app.services.task_manager import BatchTaskManager
 
     paths = AppPaths.from_root(tmp_path)
     paths.ensure_dirs()
@@ -726,7 +732,7 @@ def test_remove_active_item_cannot_cancel_other_episodes_or_save_stale_results(t
 
 
 def test_rate_pause_persists_across_shutdown_mid_local_transcription(tmp_path: Path) -> None:
-    from app.batch_runner import get_batch_detail, prepare_batch_job
+    from app.services.batch_runner import get_batch_detail, prepare_batch_job
 
     paths = AppPaths.from_root(tmp_path)
     paths.ensure_dirs()

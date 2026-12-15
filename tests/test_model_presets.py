@@ -7,7 +7,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app.config import API_PROTOCOLS
+from app.core.config import API_PROTOCOLS
 from app.main import create_app
 
 

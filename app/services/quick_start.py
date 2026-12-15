@@ -7,10 +7,10 @@ import unicodedata
 from dataclasses import dataclass, replace
 from typing import Any
 
-from app.batch_runner import MAX_BATCH_EPISODES, BatchSelectionItem, BatchValidationError, add_to_inbox
-from app.bilibili_adapter import BilibiliAdapterError, YtDlpBilibiliAdapter
-from app.db import Database
-from app.parsers import BVID_RE, URL_RE, InvalidBilibiliInputError, ParsedLink, parse_bilibili_input
+from app.core.bilibili_adapter import BilibiliAdapterError, YtDlpBilibiliAdapter
+from app.core.db import Database
+from app.core.parsers import BVID_RE, URL_RE, InvalidBilibiliInputError, ParsedLink, parse_bilibili_input
+from app.services.batch_runner import MAX_BATCH_EPISODES, BatchSelectionItem, BatchValidationError, add_to_inbox
 
 
 @dataclass

@@ -8,7 +8,7 @@ import types
 import sys
 import pytest
 
-from app.transcriber import (
+from app.core.transcriber import (
     FasterWhisperTranscriber,
     SubprocessWhisperTranscriber,
     TranscriptionCancelledError,
@@ -283,7 +283,7 @@ def test_invalid_local_model_never_downloads(tmp_path):
 
 
 def test_worker_falls_back_when_cuda_fails_during_iteration(tmp_path, monkeypatch):
-    from app.whisper_worker import WorkerTranscriber
+    from app.core.whisper_worker import WorkerTranscriber
 
     devices = []
 

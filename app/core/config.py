@@ -13,7 +13,8 @@ os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
 
 
 DEMO_BVID = "BV1DemoQueue"  # 仅供内置离线示例使用，不对应站点资源。
-DEFAULT_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_PROJECT_ROOT = Path(__file__).resolve().parents[2]
+REPO_SKILLS_DIR = DEFAULT_PROJECT_ROOT / "skills"
 ApiProtocol = Literal["openai_compatible", "openai_responses", "anthropic", "gemini", "ollama", "local_openai"]
 API_PROTOCOLS = frozenset(get_args(ApiProtocol))
 

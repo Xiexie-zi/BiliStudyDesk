@@ -5,8 +5,8 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app import llm_client, local_notes, model_protocols
-from app.config import AppSettings
+from app.core import llm_client, local_notes, model_protocols
+from app.core.config import AppSettings
 from app.main import create_app
 
 KEY = "synthetic-private-key"
@@ -18,7 +18,7 @@ ROUTES = {
     "anthropic": "/messages", "gemini": "/models/demo:generateContent",
     "ollama": "/api/chat", "local_openai": "/chat/completions",
 }
-NOTE = {"summary": "队列先进先出", "refined": "每次新元素入队，从队头取出最早的元素。",
+NOTE = {"summary": "队列先进先出",
         "points": [{"text": "队头出队", "segment_id": 1}]}
 
 
@@ -39,7 +39,7 @@ def configuration(mode, **overrides):
 
 
 def mock_reply(mode, value):
-    text = json.dumps(value)
+    text = value if isinstance(value, str) else json.dumps(value)
     if mode == "openai_responses":
         return {"output": [{"type": "reasoning"}, {"type": "message", "content": [
             {"type": "output_text", "text": text[:4]}, {"type": "output_text", "text": text[4:]}]}]}
@@ -86,7 +86,7 @@ def test_replacing_key_with_same_mask_changes_revision_without_exposing_key(clie
     assert revisions[0] != revisions[1] == revisions[2]
     run, _, course = saved_episode(client)
     assert client.post(run + "&model_revision=" + revisions[0]).status_code == 409
-    assert client.post(f"/api/courses/{course}/analyze", json={"model_revision": revisions[0]}).status_code == 409
+    assert client.post(f"/api/courses/{course}/run-skill", json={"skill_key": "course-quality-evaluator", "model_revision": revisions[0]}).status_code == 409
     assert not client.get("/api/model-calls").json()["calls"]
 
 
@@ -132,7 +132,7 @@ def test_listing_probe_notes_cache_and_course_card(client, monkeypatch, mode):
         body = kwargs["json"]
         assert COOKIE not in str(body) and KEY not in str(body)
         sent.append(body)
-        data = [{"ok": True}, NOTE, {"summary": "课程概述", "evidence_refs": [{"page": 2, "segment_id": 1}]}]
+        data = [{"ok": True}, NOTE, "# 课程质量评估\n\n- [P2 00:08] 队头出队讲解清晰"]
         return httpx.Response(200, json=mock_reply(mode, data[len(sent) - 1]))
 
     monkeypatch.setattr(httpx, "get", listing)
@@ -166,9 +166,9 @@ def test_listing_probe_notes_cache_and_course_card(client, monkeypatch, mode):
         else:
             schema = body["response_format"]["json_schema"]["schema"]
         assert ("points" if index else "ok") in schema["properties"]
-    card = client.post(f"/api/courses/{cid}/analyze", json={"skill_keys": ["overview"]}).json()["card"]
-    assert card["generated"]["summary"] == "课程概述"
-    assert card["analysis"]["provider"].startswith(mode + ":demo@") and len(sent) == 3
+    report = client.post(f"/api/courses/{cid}/run-skill", json={"skill_key": "course-quality-evaluator"}).json()["report"]
+    assert "课程质量评估" in report["output_markdown"]
+    assert report["provider_used"].startswith(mode + ":demo@") and len(sent) == 3
     assert KEY not in client.get("/api/model-calls").text
 
 

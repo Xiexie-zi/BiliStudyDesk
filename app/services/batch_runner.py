@@ -9,23 +9,22 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
 
-from app.bilibili_adapter import (
+from app.core.bilibili_adapter import (
     BilibiliAdapterError,
     BilibiliAdapterProtocol,
     YtDlpBilibiliAdapter,
 )
-from app.config import AppPaths, AppSettings, redact_secrets
-from app.db import Database, utc_now_iso
-from app.episode_notes import NOTES, NOTES_ONLY, summarize
-from app.parsers import ParsedLink, _extract_page_from_url, parse_bilibili_input
-from app.skills import run_course_skills
-from app.transcriber import (
+from app.core.config import AppPaths, AppSettings, redact_secrets
+from app.core.db import Database, utc_now_iso
+from app.core.parsers import ParsedLink, _extract_page_from_url, parse_bilibili_input
+from app.core.transcriber import (
     SubprocessWhisperTranscriber,
     TranscriberProtocol,
     title_terms,
     load_transcript_file,
     save_transcript_file,
 )
+from app.services.episode_notes import NOTES, NOTES_ONLY, summarize
 
 
 MAX_BATCH_EPISODES = 30
@@ -104,10 +103,6 @@ def _course_row_to_dict(conn: Any, row: Any) -> dict[str, Any]:
         "SELECT * FROM episodes WHERE course_id = ? ORDER BY page ASC",
         (row["id"],),
     ).fetchall()
-    card = conn.execute(
-        "SELECT review_status, coverage_scope, approved_version_id FROM course_cards WHERE course_id = ?",
-        (row["id"],),
-    ).fetchone()
     analyzed_count = sum(1 for e in eps if e["transcript_path"] and Path(e["transcript_path"]).is_file())
     return {
         "id": row["id"],
@@ -120,9 +115,6 @@ def _course_row_to_dict(conn: Any, row: Any) -> dict[str, Any]:
         "analyzed_count": analyzed_count,
         "catalog": json.loads(row["catalog_json"] or "[]"),
         "status": row["status"],
-        "review_status": card["review_status"] if card else "pending",
-        "coverage_scope": card["coverage_scope"] if card else "",
-        "approved_version_id": card["approved_version_id"] if card else None,
         "episodes": [dict(e) for e in eps],
         "created_at": row["created_at"],
         "updated_at": row["updated_at"],
@@ -243,14 +235,13 @@ def create_batch(
             f"单批最多允许 {MAX_BATCH_EPISODES} 个去重分集（当前选择了 {len(dedup_pairs)} 集）。"
         )
 
-    skills = list(dict.fromkeys(selected_skills)) if selected_skills is not None else ["overview", "quality"]
+    skills = list(dict.fromkeys(selected_skills)) if selected_skills is not None else []
     now = utc_now_iso()
     batch_name = name.strip() or datetime.now().strftime("批次 %Y-%m-%d %H:%M")
 
     with db.session() as conn:
-        unknown = set(skills) - {r["key"] for r in conn.execute("SELECT key FROM skills")}
-        if unknown and skills not in ([NOTES], [NOTES_ONLY]):
-            raise BatchValidationError(f"未知的分析 Skill: {', '.join(sorted(unknown))}")
+        if set(skills) - {NOTES, NOTES_ONLY}:
+            raise BatchValidationError("批次任务仅支持「仅字幕」或逐集简要笔记；深度 Skill 分析请在「Skill 分析」页按课程运行。")
         cur = conn.execute(
             """
             INSERT INTO batches (name, status, remote_paused, pause_reason, selected_skills_json, auto_transcribe_if_no_sub, created_at, updated_at)
@@ -488,52 +479,6 @@ def refresh_batch_status(
         )
 
 
-def _finish_covered_items(conn: Any, course_id: int, card: dict, batch_id: int | None = None) -> set[int]:
-    """课程分析可覆盖同课多集。仅结束有对应文本、选项都已完成的任务。"""
-    pending = conn.execute(
-        """
-        SELECT bi.id, bi.page, bi.batch_id, b.selected_skills_json
-        FROM batch_items bi JOIN batches b ON b.id = bi.batch_id
-        WHERE bi.course_id = ? AND (? IS NULL OR b.id = ?) AND b.status NOT IN ('completed', 'cancelled')
-            AND (bi.status = 'awaiting_analysis' OR (bi.status = 'failed' AND bi.error_code = 'skill_failed'))
-        """,
-        (course_id, batch_id, batch_id),
-    ).fetchall()
-    if not pending:
-        return set()
-
-    analysis = card["analysis"]
-    versions = dict(conn.execute("SELECT key, version FROM skills"))
-    # 允许在审阅页分次单跑，但不要将旧提示词或其他模型的历史结果算成本次完成。
-    available = {
-        key for key, run in card["skills"].items()
-        if run["provider_used"] == analysis["provider"] and run["skill_version"] == versions.get(key)
-    }
-    pages = set(card["analyzed_pages"])
-    covered = [
-        row for row in pending
-        if row["page"] in pages and set(json.loads(row["selected_skills_json"])) <= available
-    ]
-    now = utc_now_iso()
-    conn.executemany(
-        """
-        UPDATE batch_items SET status = 'done', stage = 'done', progress_pct = 100, stage_detail = ?,
-            error_code = '', error_msg = '', updated_at = ? WHERE id = ?
-        """,
-        [(analysis["detail"], now, row["id"]) for row in covered],
-    )
-    return {row["batch_id"] for row in covered}
-
-
-def finish_pending_analysis(db: Database, course_id: int, card: dict) -> None:
-    """手动分析后，同步已覆盖的待分析任务，不发起任何新请求。"""
-    with db.session() as conn:
-        conn.execute("BEGIN IMMEDIATE")
-        batches = _finish_covered_items(conn, course_id, card)
-    for batch_id in batches:
-        refresh_batch_status(db, batch_id)
-
-
 def _reset_episode_progress(conn: Any, batch_id: int, item_id: int | None = None) -> None:
     conn.execute(
         """
@@ -595,7 +540,7 @@ def mark_worker_failed(db: Database, batch_id: int, exc: Exception) -> None:
 def save_episode_transcript(
     conn: Any, paths: AppPaths, ep: Any, segments: list[dict[str, Any]], metadata: dict[str, Any]
 ) -> Path:
-    """在同一次写事务中更新来源信息并撤销旧字幕对应的审核状态。"""
+    """在同一次写事务中更新来源信息并保存时间戳字幕。"""
     is_local = metadata["source"] == "faster_whisper"
     is_import = metadata["source"] == "manual_import"
     if not segments:
@@ -616,10 +561,6 @@ def save_episode_transcript(
             str(path), "skipped_imported" if is_import else ("done" if is_local else "skipped_has_subtitle"),
             now, ep["id"],
         ),
-    )
-    conn.execute(
-        "UPDATE course_cards SET review_status = 'pending', updated_at = ? WHERE course_id = ?",
-        (now, ep["course_id"]),
     )
     return path
 
@@ -674,7 +615,6 @@ def run_batch(
             "SELECT * FROM batch_items WHERE batch_id = ? ORDER BY id", (batch_id,)
         ).fetchall()
 
-    per_episode = selected_skills in ([NOTES], [NOTES_ONLY])
     settings = db.load_settings()
     secrets = [settings.llm_api_key, settings.bilibili_cookie_text]
     remote_calls = 0
@@ -777,8 +717,7 @@ def run_batch(
                      detail + ("，等待课程分析" if selected_skills else ""), int(metadata is None), utc_now_iso(), item_id),
                 )
             if selected_skills:
-                group = item["episode_id"] if per_episode else item["course_id"]
-                pending_analysis.setdefault(group, []).append(item_id)
+                pending_analysis.setdefault(item["episode_id"], []).append(item_id)
 
         try:
             if stopped():
@@ -966,15 +905,7 @@ def run_batch(
             continue
         error = ""
         try:
-            if per_episode:
-                detail = summarize(db, group, settings, analysis_cancelled, report_analysis)
-            else:
-                card = run_course_skills(
-                    db, group, skill_keys=selected_skills, preserve_human_on_recalc=True,
-                    cancel_check=analysis_cancelled, reuse_existing=True, settings=settings,
-                    progress_callback=report_analysis,
-                )
-                detail = card["analysis"]["detail"]
+            detail = summarize(db, group, settings, analysis_cancelled, report_analysis)
         except Exception as exc:
             error = redact_secrets(str(exc) or type(exc).__name__, secrets)
             detail = error
@@ -982,9 +913,6 @@ def run_batch(
             conn.execute("BEGIN IMMEDIATE")
             if analysis_cancelled():
                 continue
-            if not error and not per_episode:
-                # 重试任一集的分析后，同课程其余已覆盖的分析失败项也已完成。
-                _finish_covered_items(conn, group, card, batch_id)
             status = "failed" if error else "done"
             conn.executemany(
                 """
@@ -1054,11 +982,6 @@ def _cleanup_episode_files(conn: Any, paths: AppPaths, episodes: list[Any]) -> i
             (audio_gone, trans_gone, trans_gone, trans_gone, trans_gone,
              trans_gone and (audio_gone or not ep["audio_path"]), now, ep["id"]),
         )
-        if trans_gone:
-            conn.execute(
-                "UPDATE course_cards SET review_status = 'pending', updated_at = ? WHERE course_id = ?",
-                (now, ep["course_id"]),
-            )
     return removed
 
 

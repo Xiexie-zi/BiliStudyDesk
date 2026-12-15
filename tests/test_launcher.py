@@ -18,7 +18,7 @@ def test_launcher_opens_ready_workbench_and_stops(monkeypatch):
         try:
             assert url.startswith("http://127.0.0.1:")
             with build_opener(ProxyHandler({})).open(url, timeout=5) as response:
-                assert "B站课程批量整理" in response.read().decode("utf-8")
+                assert "BiliStudyDesk" in response.read().decode("utf-8")
             opened.append(url)
         finally:
             servers[0].should_exit = True

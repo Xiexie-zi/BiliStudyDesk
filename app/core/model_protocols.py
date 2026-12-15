@@ -5,7 +5,7 @@ import re
 from typing import Any
 from urllib.parse import urlsplit
 
-from app.config import AppSettings
+from app.core.config import AppSettings
 
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
 LOCAL_APIS = {"ollama", "local_openai"}

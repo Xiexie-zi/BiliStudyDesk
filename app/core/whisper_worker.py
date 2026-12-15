@@ -13,7 +13,7 @@ os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "60")
 
 import httpx
 
-from app.transcriber import FasterWhisperTranscriber
+from app.core.transcriber import FasterWhisperTranscriber
 
 
 def _emit(event: dict[str, Any]) -> None:

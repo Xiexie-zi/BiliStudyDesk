@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
-  <title>BiliStudyDesk · B站课程批量整理</title>
+  <title>BiliStudyDesk · 分集字幕与学习笔记</title>
   <link rel="icon" type="image/svg+xml" href="/static/mark.svg" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
@@ -20,18 +20,14 @@
       <button class="tab" data-tab="batches"><i data-icon="layers"></i>选集与导入</button>
       <button class="tab" data-tab="queue"><i data-icon="queue"></i>任务队列<span id="queueCount" class="counter hidden"></span></button>
       <button class="tab" data-tab="results"><i data-icon="book"></i>字幕与笔记</button>
+      <button class="tab" data-tab="skills"><i data-icon="spark"></i>Skill 分析</button>
       <button class="tab" data-tab="settings"><i data-icon="settings"></i>模型与设置</button>
-      <details id="moreTools">
-        <summary><i data-icon="box"></i>课程工具<i data-icon="down"></i></summary>
-        <button class="tab" data-tab="review">审阅推荐卡</button>
-        <button class="tab" data-tab="export">导出与检索</button>
-      </details>
     </nav>
     <div class="service"><span class="dot"></span><span id="healthBadge" role="status">正在连接本机</span></div>
   </aside>
   <main class="container">
     <header class="page-head">
-      <div><h1 id="pageTitle">开始处理</h1><p id="pageIntro">按分集整理字幕、生成学习笔记，点击时间戳回看原片。</p></div>
+      <div><h1 id="pageTitle">开始处理</h1><p id="pageIntro">按分集整理字幕、生成带时间戳简要笔记，点击时间戳回看原片。</p></div>
       <button class="mode-link" id="modeBadge" data-open-model>正在读取模型</button>
     </header>
     <div id="toast" class="toast hidden" role="status"></div>
@@ -74,7 +70,7 @@
           <div class="composer-options">
             <div class="segments" id="outputMode" role="group" aria-label="生成内容">
               <button id="onlyText" aria-pressed="true"><i data-icon="text"></i>仅字幕</button>
-              <button id="alsoNotes" aria-pressed="false"><i data-icon="spark"></i>字幕 + AI 笔记</button>
+              <button id="alsoNotes" aria-pressed="false"><i data-icon="spark"></i>字幕 + 简要笔记</button>
             </div>
             <label id="quickTranscribeRow" class="inline"><input type="checkbox" id="quickTranscribe" /> 未获取到字幕时自动用 Whisper 转写（可能下载音频）</label>
             <p id="quickSubtitleHint" class="hint">优先复用已有文本或提取 B 站人工、AI 字幕。部分字幕需要登录，可在「模型与设置 → 会话与转写」配置。</p>
@@ -144,11 +140,10 @@
         <div class="card">
           <div class="item-head"><h2>处理选项</h2><button class="link-btn" data-open-model>模型设置</button></div>
           <div id="batchProvider" class="notice"></div>
-          <div id="batchSkillChecks" hidden></div>
-          <label class="choice"><input type="checkbox" id="withNotes" /> 逐集生成 AI 总结与精炼正文</label>
+          <label class="choice"><input type="checkbox" id="withNotes" /> 逐集生成带时间戳简要笔记</label>
           <p class="hint" id="notesPrivacy"></p>
           <label class="choice"><input type="checkbox" id="chkAutoTranscribeNoSub" /> 未获取到字幕时自动用 Whisper 转写（可能下载音频）</label>
-            <p class="hint">优先复用已有文本或提取 B 站人工、AI 字幕。部分字幕需要登录，可在「模型与设置 → 会话与转写」配置。</p>
+          <p class="hint">优先复用已有文本或提取 B 站人工、AI 字幕。部分字幕需要登录，可在「模型与设置 → 会话与转写」配置。</p>
           <label>任务名称（可选）<input type="text" id="batchNameInput" placeholder="默认按创建时间命名" /></label>
           <div class="actions">
             <button id="btnCreateAndRunBatch" class="primary">创建并后台运行</button>
@@ -158,7 +153,7 @@
       </div>
       <details class="card import-card" id="importPanel">
         <summary><i data-icon="upload"></i>导入字幕或本机音频<i data-icon="down"></i></summary>
-        <p class="hint">选择上方视频后，每次导入一集。导入只准备文本，后续可在字幕与笔记页生成总结。</p>
+        <p class="hint">选择上方视频后，每次导入一集。导入只准备文本，后续可在字幕与笔记页生成笔记，或去 Skill 分析页做深度评估。</p>
         <label>目标分集<select id="importEpisodeSelect"></select></label>
         <div class="grid-2">
           <div>
@@ -202,8 +197,8 @@
             <label>视频与分集<select id="resultEpisode"></select></label>
           </div>
           <div class="actions">
-            <button id="btnSummarizeOne" class="primary"><i data-icon="spark"></i>总结本集</button>
-            <button id="btnSummarize">总结本批已有字幕</button>
+            <button id="btnSummarizeOne" class="primary"><i data-icon="spark"></i>生成简要笔记</button>
+            <button id="btnSummarize">批量生成简要笔记</button>
             <button id="btnZip"><i data-icon="download"></i>下载整批 ZIP</button>
             <button id="btnRefreshResult" class="link-btn"><i data-icon="refresh"></i>刷新</button>
           </div>
@@ -224,94 +219,98 @@
             <div id="transcriptView" class="reading" tabindex="0" aria-label="原始字幕"></div>
           </div>
           <div class="card">
-            <div class="item-head"><h2>AI 笔记</h2>
-              <div class="actions"><button class="link-btn" id="copyNotes">复制</button><button id="btnMarkdown"><i data-icon="download"></i>Markdown</button></div>
+            <div class="item-head"><h2>简要笔记</h2>
+              <div class="actions">
+                <button class="link-btn" id="btnToggleNotePrompt">查看提示词</button>
+                <button class="link-btn" id="btnDeepDiveSkill"><i data-icon="spark"></i>用 Skill 深挖</button>
+                <button class="link-btn" id="copyNotes">复制</button>
+                <button id="btnMarkdown"><i data-icon="download"></i>Markdown</button>
+              </div>
             </div>
+            <div id="noteSourceBar" class="note-source hidden"></div>
+            <pre id="notePromptPreview" class="prompt-preview hidden"></pre>
             <div id="noteView" class="reading" tabindex="0" aria-label="笔记正文"></div>
           </div>
         </div>
       </div>
     </section>
-    <!-- 旧版课程审核功能保留数据兼容性 -->
-    <section id="tab-review" class="panel">
-      <div class="grid-2">
-        <div class="card">
-          <div class="item-head"><h2>课程推荐卡</h2><button data-open-model>模型设置</button></div>
-          <div class="form-row">
-            <select id="reviewCourseSelect" aria-label="审阅课程"></select>
-            <button id="btnLoadCard">刷新推荐卡</button>
-          </div>
-          <div id="reviewProvider" class="notice"></div>
-          <div id="reviewSkillChecks" class="checks-row"></div>
-          <div class="actions">
-            <button id="btnAnalyze" class="primary">生成所选项目</button>
-            <span class="hint">手动生成将重新计算所选项目，保留人工修改。</span>
-          </div>
-          <div id="analysisFeedback" role="status" class="notice hidden"></div>
-          <div id="cardCoverage" class="coverage-banner">尚未加载课程</div>
 
-          <div class="subcard">
-            <h3>生成结果与原片证据</h3>
-            <div id="cardSources"></div>
-            <div id="cardDraftView" class="draft-view"></div>
-          </div>
-
-          <fieldset class="subcard" id="reviewFields" disabled>
-            <legend>人工审阅修改（补集重算时保留）</legend>
-            <div class="hint" id="humanOverrides"></div>
-            <label>课程概述：<textarea id="humanSummary" rows="3"></textarea></label>
-            <label>适用人群：<input type="text" id="humanAudience" /></label>
-            <label>推荐理由：<textarea id="humanReason" rows="2"></textarea></label>
-            <label>先修要求（每行一条）：<textarea id="humanPrereqs" rows="2"></textarea></label>
-            <label>核心知识点（每行一条）：<textarea id="humanConcepts" rows="3"></textarea></label>
-            <label>能回答的问题（每行一条）：<textarea id="humanQuestions" rows="3"></textarea></label>
-            <label>局限说明（每行一条）：<textarea id="humanLimitations" rows="2"></textarea></label>
-            <label>内部评语（仅本地保留，绝不导出）：<textarea id="humanInternalNotes" rows="2"></textarea></label>
-            <div class="actions">
-              <button class="primary" data-cmd="approved">认可并生成版本</button>
-              <button data-cmd="hold">暂存</button>
-              <button class="danger" data-cmd="rejected">不收录</button>
+    <section id="tab-skills" class="panel">
+      <div class="grid-2 skills-grid">
+        <div class="list">
+          <div class="card">
+            <div class="item-head">
+              <h2>运行 Skill 分析</h2>
+              <button class="link-btn" data-open-model>模型设置</button>
             </div>
-          </fieldset>
+            <div id="skillProvider" class="notice"></div>
+            <div class="form-row">
+              <label>选择课程
+                <select id="skillCourseSelect"></select>
+              </label>
+              <label>选择 Skill
+                <select id="skillSelect"></select>
+              </label>
+            </div>
+            <div id="skillSelectedDesc" class="hint"></div>
+            <div class="item-head skill-ep-head">
+              <strong>选择分析分集</strong>
+              <div class="actions">
+                <button id="btnSkillSelectAll" class="link-btn">全选已有字幕</button>
+                <button id="btnSkillSample" class="link-btn">首尾+中段抽样</button>
+                <button id="btnSkillClearPages" class="link-btn">清空</button>
+              </div>
+            </div>
+            <div id="skillEpisodeList" class="episode-grid"></div>
+            <div id="skillCoverageStats" class="meta"></div>
+            <label>补充说明（可选）
+              <textarea id="skillUserContext" rows="2" placeholder="例如：我有 Python 基础，想系统学后端，看看这门课值不值得跟学、有没有明显过时或错误"></textarea>
+            </label>
+            <div class="actions">
+              <button id="btnRunSkill" class="primary"><i data-icon="spark"></i>开始 Skill 分析</button>
+            </div>
+            <div id="skillFeedback" role="status" class="notice hidden"></div>
+          </div>
+
+          <div class="card">
+            <div class="item-head">
+              <h2>分析报告</h2>
+              <div class="actions">
+                <button class="link-btn" id="btnCopySkillReport" disabled>复制 Markdown</button>
+                <button id="btnDownloadSkillReport" disabled><i data-icon="download"></i>导出 .md</button>
+              </div>
+            </div>
+            <div id="skillReportMeta" class="meta"></div>
+            <div id="skillReportView" class="reading markdown-body" tabindex="0" aria-label="Skill 分析报告">
+              <p class="hint">选择课程与 Skill 后点击「开始 Skill 分析」，生成的 Markdown 报告会显示在这里，时间戳会自动转为可跳转链接。</p>
+            </div>
+            <div class="divider"></div>
+            <h3>本课历史报告</h3>
+            <div id="skillReportsList" class="list report-list"></div>
+          </div>
         </div>
 
         <div class="card">
-          <h2>单项分析与提示词</h2>
-          <p class="hint">单项重算会保留同一份字幕的其他分析。提示词只影响 AI 模式，编辑后请先保存。</p>
+          <div class="item-head">
+            <h2>Skill 库与导入</h2>
+            <div class="actions">
+              <button id="btnSyncRepoSkills" class="link-btn"><i data-icon="refresh"></i>同步仓库 skills/</button>
+              <button id="btnImportSkillFiles" class="light"><i data-icon="upload"></i>导入 .md / .txt</button>
+              <input type="file" id="skillImportFile" class="hidden" accept=".md,.markdown,.txt" multiple />
+            </div>
+          </div>
+          <p class="hint">已自动加载仓库 <code>skills/</code>（如科学选课评估 <code>course-quality-evaluator</code>）。支持直接多选导入 <code>SKILL.md</code> 与参考文件（如 <code>rubric.md</code>），也可在线新建或修改。</p>
+          <details id="newSkillPanel" class="subcard">
+            <summary><i data-icon="plus"></i>新建自定义 Skill<i data-icon="down"></i></summary>
+            <label>Skill 名称<input type="text" id="newSkillName" placeholder="例如：算法课踩坑排查" /></label>
+            <label>简短说明<input type="text" id="newSkillDesc" placeholder="一句话说明该 Skill 用于做什么" /></label>
+            <label>提示词内容（支持任意 Markdown，无需规定 JSON 格式）
+              <textarea id="newSkillPrompt" rows="6" placeholder="写下你的分析原则、输出结构和时间戳要求..."></textarea>
+            </label>
+            <div class="actions"><button id="btnCreateSkill" class="primary">创建 Skill</button></div>
+          </details>
           <div id="skillsEditorList" class="list"></div>
         </div>
-      </div>
-    </section>
-
-    <!-- Tab 4: 导出 -->
-    <section id="tab-export" class="panel">
-      <div class="export-panel">
-        <div class="card">
-          <h2>导出已认可课程 &amp; 隔离 RAG 测试</h2>
-          <p class="hint">仅导出状态为「已认可」的课程卡（一门课一份 <code>&lt;BVID&gt;.md</code>）。未审核、暂存、不收录与内部评语绝不导出。</p>
-          <div class="form-row">
-            <label style="flex:1;">限定批次（可选，同时生成该批次索引）：
-              <select id="exportBatchSelect"></select>
-            </label>
-            <button id="btnViewBatchIndex">查看批次索引</button>
-          </div>
-          <div id="batchIndexView" class="draft-view"></div>
-          <div id="exportCourseList" class="episode-grid"></div>
-          <p class="hint">导出将更新 latest 目录。上次由工具生成且本次未选的卡片将从该目录移除。</p>
-          <div class="actions">
-            <button id="btnExportApproved" class="primary">导出已认可课程</button>
-          </div>
-          <div id="exportResult" class="draft-view"></div>
-
-          <div class="divider"></div>
-          <h3>隔离测试资料库检索验证</h3>
-          <div class="actions">
-            <input type="text" id="ragQueryInput" placeholder="输入课程问题，如：FastAPI 依赖注入怎么写？" />
-            <button id="btnRagQuery">试检索</button>
-          </div>
-          <div id="ragQueryResult" class="draft-view"></div>
-        </div>
-
       </div>
     </section>
 
@@ -333,7 +332,7 @@
               <button data-mode="local_qwen" aria-pressed="false"><i data-icon="cpu"></i>本机 Qwen<small id="qwenState">无需密钥</small></button>
               <button data-mode="api" aria-pressed="false"><i data-icon="network"></i>模型 API<small>云端或本机服务</small></button>
             </div>
-            <p id="localHelp" class="hint">只提取字幕或在本机转写，随时可以补做总结。</p>
+            <p id="localHelp" class="hint">只提取字幕或在本机转写，随时可以补做简要笔记或使用模型 API 跑 Skill 分析。</p>
             <p id="qwenHelp" class="hint hidden"></p>
             <div id="remoteFields" class="hidden">
               <label for="providerPreset">服务商</label>
@@ -367,8 +366,8 @@
                   </select>
                 </label>
                 <label>服务地址（Base URL）<input type="text" autocomplete="off" id="setLlmBaseUrl" spellcheck="false" placeholder="https://example.com/v1" /></label>
-                <label class="inline"><input id="setStructured" type="checkbox" /> 使用 JSON Schema 约束笔记格式和连接测试</label>
-                <p class="hint">仅在所选服务和模型支持时开启。</p>
+                <label class="inline"><input id="setStructured" type="checkbox" /> 使用 JSON Schema 约束简要笔记格式和连接测试</label>
+                <p class="hint">仅在所选服务和模型支持时开启。不影响「Skill 分析」的自由 Markdown 输出。</p>
               </details>
               <label><span id="keyLabel">API Key</span>
                 <input type="password" id="setLlmApiKey" autocomplete="new-password" placeholder="粘贴密钥，不含 Bearer 前缀" />
@@ -402,7 +401,7 @@
           <p class="hint">收藏会在本机数据库另存一份地址、模型和密钥。切换配置不会自动发送字幕。</p>
           <div id="profiles" class="list"></div>
           <div class="divider"></div>
-          <p class="hint">启用 AI 后，选择「字幕 + AI 笔记」开始新任务，也可以给已完成的视频补做总结。</p>
+          <p class="hint">启用 AI 后，选择「字幕 + 简要笔记」开始新任务，也可以给已完成的视频补做简要笔记或在「Skill 分析」页做深度评估。</p>
           <button class="link-btn" data-goto="results">查看字幕与笔记<i data-icon="right"></i></button>
         </div>
       </div>
@@ -458,9 +457,12 @@
     </section>
   </main>
   <script src="/static/icons.js"></script>
+  <script src="/static/core.js"></script>
   <script src="/static/models.js"></script>
   <script src="/static/results.js"></script>
+  <script src="/static/skills.js"></script>
+  <script src="/static/batches.js"></script>
   <script src="/static/home.js"></script>
-  <script src="/static/app.js"></script>
+  <script src="/static/main.js"></script>
 </body>
 </html>

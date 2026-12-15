@@ -9,14 +9,14 @@ import httpx
 import pytest
 import yt_dlp
 
-from app.bilibili_adapter import (
+from app.core.bilibili_adapter import (
     BilibiliAdapterError,
     YtDlpBilibiliAdapter,
     classify_ytdlp_error,
     filter_and_select_subtitle_track,
     is_danmaku_track,
 )
-from app.config import redact_secrets
+from app.core.config import redact_secrets
 
 
 def permitted_adapter():

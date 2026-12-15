@@ -118,7 +118,7 @@ details[open]>summary { margin-bottom:14px; }
 .brand:hover { text-decoration:none; }
 .brand small { display:block; color:var(--muted); font-size:11px; font-weight:500; margin-top:3px; letter-spacing:.09em; }
 #navTabs { display:flex; flex-direction:column; gap:5px; margin:39px 0 24px; }
-.tab,#moreTools>summary {
+.tab {
   display:flex; width:100%; align-items:center; justify-content:flex-start;
   gap:13px; color:#526570; border:0; padding:12px 15px; line-height:1.45;
   font-size:14px; border-radius:10px; font-weight:500; background:none;
@@ -126,9 +126,6 @@ details[open]>summary { margin-bottom:14px; }
 .tab .icon { width:19px; height:19px; }
 .tab.active,.tab.active:not(:disabled):hover { color:var(--primary); background:#e6f5f0; font-weight:650; }
 .counter { padding:0 7px; margin-left:auto; background:var(--primary); color:white; border-radius:20px; font-size:12px; }
-#moreTools { margin-top:17px; padding-top:17px; border-top:1px solid var(--line); }
-#moreTools>summary { font-size:13px; margin:0; }
-#moreTools .tab { padding:9px 12px 9px 46px; font-size:13px; }
 .service { display:flex; align-items:center; margin-top:auto; padding:16px 16px 0; border-top:1px solid var(--line); color:var(--muted); font-size:12px; gap:10px; }
 .dot { width:7px; height:7px; border-radius:50%; background:#19a779; box-shadow:0 0 0 4px #e6f8f1; }
 .unhealthy .dot { background:#ce5a42; box-shadow:0 0 0 4px #ffece6; }
@@ -329,15 +326,36 @@ label[for=providerPreset] { margin-bottom:7px; }
 #prefs-local input[type=checkbox] { margin-right:5px; }
 #prefs-local select { max-width:240px; display:block; }
 
-/* 课程工具 */
+/* Skill 分析与 Markdown 排版 */
+.skills-grid { grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr); }
+.skill-ep-head { margin-top:14px; }
+.skill-ep-head .actions { margin:0; }
 .subcard,.item-box { padding:15px; background:#fcfdfd; margin:15px 0 0; border:1px solid var(--border); border-radius:10px; }
 .item-box details { margin-top:12px; }
-.draft-view { max-height:470px; overflow:auto; font-size:13px; white-space:pre-wrap; word-break:break-word; }
-.draft-view section,.draft-view:not(:empty),.draft-view>div+div { margin-top:10px; }
-#cardSources .source-row { padding:7px 0; border-bottom:1px solid var(--border); }
-#batchIndexView { max-height:240px; }
-#ragQueryInput { flex:1 1 220px; margin-top:0; }
-.export-panel { max-width:880px; }
+.skill-badge { display:inline-block; padding:2px 7px; border-radius:6px; font-size:11px; font-weight:600; background:#e8f6f2; color:var(--primary); margin-left:4px; }
+.note-source { background:#f3f8f6; border:1px solid #d9ebe5; border-radius:8px; padding:8px 11px; font-size:12px; color:#2b5950; margin-top:10px; }
+.prompt-preview { background:#f6f8fa; border:1px solid var(--border); border-radius:8px; padding:10px 12px; font-size:12px; line-height:1.6; white-space:pre-wrap; max-height:220px; overflow:auto; margin:10px 0 0; }
+.report-list { margin-top:10px; gap:8px; }
+.report-item { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 12px; border:1px solid var(--border); border-radius:9px; background:#fcfdfd; }
+.report-item.active-report { border-color:#5bb5a6; background:#f2fbf8; }
+.markdown-body { margin-top:12px; }
+.markdown-body h1,.markdown-body h2,.markdown-body h3,.markdown-body h4 { color:var(--text); margin:16px 0 8px; line-height:1.4; }
+.markdown-body h1 { font-size:18px; }
+.markdown-body h2 { font-size:16px; color:var(--primary); border-bottom:1px solid var(--line); padding-bottom:4px; }
+.markdown-body h3 { font-size:14px; color:var(--primary-hover); }
+.markdown-body p { white-space:normal; margin:8px 0; }
+.markdown-body ul,.markdown-body ol { margin:8px 0; padding-left:22px; }
+.markdown-body li { margin:4px 0; }
+.markdown-body blockquote { margin:10px 0; padding:8px 12px; border-left:3px solid #6ec0b2; background:#f4faf8; color:#325158; border-radius:0 6px 6px 0; }
+.markdown-body code { background:#f0f4f6; padding:1px 5px; border-radius:4px; font-family:Consolas,monospace; font-size:12.5px; }
+.markdown-body pre { background:#f4f7f8; border:1px solid var(--border); padding:11px 13px; border-radius:8px; overflow:auto; }
+.markdown-body pre code { background:none; padding:0; }
+.markdown-body hr { border:0; border-top:1px solid var(--line); margin:14px 0; }
+.md-table-wrap { overflow:auto; margin:10px 0; }
+.markdown-body table { width:100%; border-collapse:collapse; font-size:13px; }
+.markdown-body th,.markdown-body td { border:1px solid var(--border); padding:7px 9px; text-align:left; vertical-align:top; }
+.markdown-body th { background:#f3f7f8; font-weight:600; }
+.ts-link,.ts-tag { font-family:Consolas,monospace; font-size:12.5px; }
 @media(max-width:1120px) {
   :root { --rail:191px; }
   .sidebar { padding-inline:12px; }
@@ -354,10 +372,7 @@ label[for=providerPreset] { margin-bottom:7px; }
   .brand small { display:none; }
   .service { padding:0; margin:0; border:0; }
   #navTabs { order:3; margin:10px 0; flex-flow:row nowrap; gap:4px; width:100%; overflow-x:auto; scrollbar-width:thin; }
-  .tab,#moreTools>summary { width:auto; flex:none; gap:6px; padding:9px 11px; white-space:nowrap; font-size:13px; }
-  #moreTools { flex:none; border:0; margin:0; padding:0; }
-  #moreTools[open] { display:flex; }
-  #moreTools .tab { padding:8px; }
+  .tab { width:auto; flex:none; gap:6px; padding:9px 11px; white-space:nowrap; font-size:13px; }
   .container { margin-left:0; padding:26px 24px 48px; }
   .page-head { margin-bottom:21px; }
   .grid-2 { grid-template-columns:1fr; }
@@ -370,12 +385,6 @@ label[for=providerPreset] { margin-bottom:7px; }
   .tab { justify-content:center; font-size:13px; padding:8px 2px; gap:6px; }
   .tab .icon { width:16px; height:16px; }
   .counter { margin:0; padding:0 5px; }
-  #moreTools { grid-column:1/-1; }
-  #moreTools:not([open]) summary { justify-content:center; padding:4px; font-size:12px; }
-  #moreTools summary .i-down { margin:0; }
-  #moreTools[open] { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
-  #moreTools>summary,#moreTools .tab { justify-content:center; padding:4px; font-size:12px; }
-  #moreTools summary .i-box { display:none; }
   .container { padding:20px 13px 40px; }
   .page-head { display:grid; grid-template-columns:1fr minmax(0,46%); gap:5px 8px; margin-bottom:16px; }
   .page-head>div { display:contents; }

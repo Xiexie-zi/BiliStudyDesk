@@ -6,7 +6,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from app.bilibili_adapter import SubtitleFetchResult, YtDlpBilibiliAdapter
+from app.core.bilibili_adapter import SubtitleFetchResult, YtDlpBilibiliAdapter
 from app.main import create_app
 
 
@@ -207,10 +207,10 @@ def test_quick_notes_checks_saved_model_and_keeps_offline_import_offline(client,
 
     def summarize(s, messages):
         assert s.llm_model == "test-local"
-        return json.dumps({"summary": "先进先出", "refined": "从队头出队",
+        return json.dumps({"summary": "先进先出",
                            "points": [{"segment_id": 1, "text": "队头出队"}]})
 
-    monkeypatch.setattr("app.episode_notes.chat_completion", summarize)
+    monkeypatch.setattr("app.services.episode_notes.chat_completion", summarize)
     response = client.post("/api/quick-start", data={**data, "model_revision": settings["model_revision"]})
     batch = completed(client, response.json()["batch"])
     assert batch["selected_skills"] == ["saved_text_notes"]

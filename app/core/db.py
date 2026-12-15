@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
 
-from app.config import API_PROTOCOLS, AppSettings
+from app.core.config import API_PROTOCOLS, AppSettings
 
 
 def utc_now_iso() -> str:
@@ -18,61 +18,39 @@ def utc_now_iso() -> str:
 
 DEFAULT_SKILLS: list[dict[str, Any]] = [
     {
-        "key": "overview",
-        "name": "视频概述",
-        "description": "一段话说明讲什么、适合谁、看完能做什么。",
-        "enabled_by_default": 1,
-        "prompt_template": (
-            "你正在为学习小组整理 B 站技术课程推荐卡。\n"
-            "仅根据提供的带时间戳字幕片段，输出 JSON：\n"
-            '{"summary": "一段话概述讲什么/适合谁/看完能做什么", '
-            '"target_audience": "适用人群", '
-            '"learning_outcomes": ["看完能做什么1"], '
-            '"evidence_refs": [{"page": 1, "segment_id": 1, "note": "依据"}]}\n'
-            "如仅分析部分分集，必须明确说明范围，禁止对未分析分集下结论。"
-        ),
-    },
-    {
-        "key": "content",
-        "name": "视频内容",
-        "description": "按讲解顺序列出章节、主题和对应时间点。",
+        "key": "deep-study-notes",
+        "name": "课程精读笔记",
+        "description": "保留 [P集数 MM:SS] 锚点，梳理前置条件、核心原理、示例步骤与待核对画面。",
         "enabled_by_default": 0,
+        "source": "builtin",
+        "source_path": "",
         "prompt_template": (
-            "你正在整理课程章节导航。\n"
-            "仅根据提供的字幕片段，按讲解顺序列出章节、主题、主要讲解点以及对应的 (page, segment_id)。\n"
-            '输出 JSON：{"chapters": [{"title": "章节名", "summary": "主要内容", '
-            '"page": 1, "segment_id": 1, "needs_visual_review": false}]}'
+            "你是一位严谨的课程学习笔记整理助手。输入是带 `[P集数 MM:SS]` 时间戳的课程口播字幕。\n"
+            "请遵守以下要求，输出结构清晰的 Markdown 学习笔记：\n"
+            "1. 仅依据字幕原文整理，不编造说话人未提到的命令、结论或屏幕细节；明显同音误识别可结合上下文修正并标注存疑。\n"
+            "2. 在每条核心结论、步骤、例子或踩坑提示后保留对应 `[P集数 MM:SS]` 时间戳，方便学习者回到原片核对。\n"
+            "3. 去除口头禅、寒暄与无意义重复，按以下结构组织：\n"
+            "   - **核心主题与适用前置**\n"
+            "   - **核心概念与原理拆解**（含 `[P集数 MM:SS]`）\n"
+            "   - **实操步骤 / 案例要点**（含 `[P集数 MM:SS]`）\n"
+            "   - **常见踩坑与适用边界**\n"
+            "   - **需回看原片核对的画面/代码点**（如有“看屏幕/这段代码”等表述）"
         ),
     },
     {
-        "key": "knowledge",
-        "name": "视频知识点",
-        "description": "提取概念、先修知识、步骤、示例及本课能回答的具体问题。",
+        "key": "qa-flashcards",
+        "name": "复习问答与自测",
+        "description": "将课程字幕提炼为 Q&A 复习题、易混点辨析与自测清单，附带时间戳锚点。",
         "enabled_by_default": 0,
+        "source": "builtin",
+        "source_path": "",
         "prompt_template": (
-            "你正在提取课程可用于课程资料库 检索的知识条目。\n"
-            "输出 JSON：{"
-            '"concepts": ["核心概念"], '
-            '"prerequisites": ["先修要求"], '
-            '"steps_and_examples": [{"topic": "步骤/示例", "detail": "说明", "page": 1, "segment_id": 1}], '
-            '"answerable_questions": ["学习小组成员可能会问的具体问题"]}'
-        ),
-    },
-    {
-        "key": "quality",
-        "name": "视频质量",
-        "description": "对讲解结构、示例充分度、人群匹配度给判断与证据，单列待人工确认项。",
-        "enabled_by_default": 1,
-        "prompt_template": (
-            "你正在做课程质量初评与审阅辅助。\n"
-            "只基于字幕口播文本判断，绝不编造屏幕中未口述的代码或画面；若高度依赖屏幕演示，请标为需回看画面。\n"
-            "输出 JSON：{"
-            '"structure_assessment": "讲解结构判断", '
-            '"example_sufficiency": "示例充分度判断", '
-            '"audience_fit": "人群匹配度说明", '
-            '"limitations": ["局限或覆盖缺口"], '
-            '"evidence": [{"claim": "核心判断", "page": 1, "segment_id": 1}], '
-            '"manual_checks": [{"item": "待人工确认项", "tag": "需回看画面", "page": 1, "segment_id": 1}]}'
+            "你是一位帮助学习者做间隔复习与自测的助教。输入是带 `[P集数 MM:SS]` 时间戳的课程字幕。\n"
+            "请输出一份可用来直接刷题/复习的 Markdown 资料：\n"
+            "1. **核心概念快问快答（Q&A）**：提炼 5–12 个最关键的问题与简明答案，每个答案末尾标注依据的 `[P集数 MM:SS]`。\n"
+            "2. **高频易混点对比**：列出课程中容易混淆的概念、步骤或错误前提，说明差异。\n"
+            "3. **学完自测检查表**：3–6 条能验证自己是否真正掌握的实操/思考题（不直接附答案，仅标注参考回看时间戳）。\n"
+            "只依据给定字幕，不要编造未讲过的知识点。"
         ),
     },
 ]
@@ -137,7 +115,7 @@ CREATE TABLE IF NOT EXISTS batches (
     status TEXT NOT NULL DEFAULT 'queued',
     remote_paused INTEGER NOT NULL DEFAULT 0,
     pause_reason TEXT NOT NULL DEFAULT '',
-    selected_skills_json TEXT NOT NULL DEFAULT '["overview","quality"]',
+    selected_skills_json TEXT NOT NULL DEFAULT '[]',
     auto_transcribe_if_no_sub INTEGER NOT NULL DEFAULT 0,
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
@@ -168,32 +146,26 @@ CREATE TABLE IF NOT EXISTS skills (
     description TEXT NOT NULL,
     prompt_template TEXT NOT NULL,
     enabled_by_default INTEGER NOT NULL DEFAULT 0,
+    source TEXT NOT NULL DEFAULT 'custom',
+    source_path TEXT NOT NULL DEFAULT '',
     version INTEGER NOT NULL DEFAULT 1,
     updated_at TEXT NOT NULL
 );
 
-CREATE TABLE IF NOT EXISTS skill_runs (
+CREATE TABLE IF NOT EXISTS skill_reports (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
-    skill_key TEXT NOT NULL REFERENCES skills(key) ON DELETE CASCADE,
-    skill_version INTEGER NOT NULL,
-    episodes_fingerprint TEXT NOT NULL,
-    output_json TEXT NOT NULL,
-    provider_used TEXT NOT NULL,
-    request_count INTEGER,
-    created_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS course_cards (
-    course_id INTEGER PRIMARY KEY REFERENCES courses(id) ON DELETE CASCADE,
+    skill_key TEXT NOT NULL,
+    skill_name TEXT NOT NULL,
+    skill_version INTEGER NOT NULL DEFAULT 1,
+    pages_json TEXT NOT NULL DEFAULT '[]',
     coverage_scope TEXT NOT NULL DEFAULT '',
-    analyzed_pages_json TEXT NOT NULL DEFAULT '[]',
-    generated_json TEXT NOT NULL DEFAULT '{}',
-    human_json TEXT NOT NULL DEFAULT '{}',
-    internal_notes TEXT NOT NULL DEFAULT '',
-    review_status TEXT NOT NULL DEFAULT 'pending',
-    approved_version_id INTEGER,
-    updated_at TEXT NOT NULL
+    user_context TEXT NOT NULL DEFAULT '',
+    provider_used TEXT NOT NULL DEFAULT '',
+    model_name TEXT NOT NULL DEFAULT '',
+    request_count INTEGER NOT NULL DEFAULT 1,
+    output_markdown TEXT NOT NULL,
+    created_at TEXT NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS model_calls (
@@ -218,28 +190,9 @@ CREATE TABLE IF NOT EXISTS model_profiles (
     UNIQUE(provider_mode, llm_base_url, llm_model)
 );
 
-CREATE TABLE IF NOT EXISTS review_versions (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    course_id INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
-    version_no INTEGER NOT NULL,
-    coverage_scope TEXT NOT NULL,
-    analyzed_pages_json TEXT NOT NULL,
-    snapshot_json TEXT NOT NULL,
-    approved_at TEXT NOT NULL
-);
-
-CREATE TABLE IF NOT EXISTS exports (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    export_dir TEXT NOT NULL,
-    exported_bvids_json TEXT NOT NULL,
-    batch_id INTEGER,
-    created_at TEXT NOT NULL
-);
-
 CREATE INDEX IF NOT EXISTS idx_batch_items_episode ON batch_items(episode_id);
 CREATE INDEX IF NOT EXISTS idx_batch_items_course ON batch_items(course_id);
-CREATE INDEX IF NOT EXISTS idx_skill_runs_course_key ON skill_runs(course_id, skill_key, id);
-CREATE INDEX IF NOT EXISTS idx_review_versions_course ON review_versions(course_id, version_no);
+CREATE INDEX IF NOT EXISTS idx_skill_reports_course ON skill_reports(course_id, id);
 """
 
 
@@ -272,8 +225,6 @@ class Database:
 
     def _migrate_columns(self, conn: sqlite3.Connection) -> None:
         migrations = {
-            # NULL 表示历史运行未记录请求次数，不能当作零次调用。
-            "skill_runs": [("request_count", "INTEGER")],
             "batches": [
                 ("auto_transcribe_if_no_sub", "INTEGER NOT NULL DEFAULT 0"),
             ],
@@ -282,6 +233,10 @@ class Database:
                 ("progress_pct", "INTEGER NOT NULL DEFAULT 0"),
                 ("stage_detail", "TEXT NOT NULL DEFAULT ''"),
                 ("force_transcribe", "INTEGER NOT NULL DEFAULT 0"),
+            ],
+            "skills": [
+                ("source", "TEXT NOT NULL DEFAULT 'custom'"),
+                ("source_path", "TEXT NOT NULL DEFAULT ''"),
             ],
         }
         for table, cols in migrations.items():
@@ -305,6 +260,20 @@ class Database:
                             UPDATE batch_items SET status = 'ready'
                             WHERE status = 'queued' AND batch_id IN (SELECT id FROM batches WHERE status = 'ready')
                         """)
+        # 清理老库里未改动过的旧版 JSON 强校验默认 Skill；用户手动改过的（version > 1）完整保留。
+        conn.execute(
+            """
+            DELETE FROM skills
+            WHERE key IN ('overview', 'content', 'knowledge', 'quality')
+              AND version = 1
+              AND source = 'custom'
+              AND (
+                  prompt_template LIKE '%输出 JSON%'
+                  OR prompt_template LIKE '%structure_assessment%'
+                  OR prompt_template LIKE '%evidence_refs%'
+              )
+            """
+        )
 
     def init_schema(self) -> None:
         with self.session() as conn:
@@ -316,8 +285,8 @@ class Database:
                 conn.execute(
                     """
                     INSERT OR IGNORE INTO skills
-                    (key, name, description, prompt_template, enabled_by_default, version, updated_at)
-                    VALUES (?, ?, ?, ?, ?, 1, ?)
+                    (key, name, description, prompt_template, enabled_by_default, source, source_path, version, updated_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
                     """,
                     (
                         sk["key"],
@@ -325,6 +294,8 @@ class Database:
                         sk["description"],
                         sk["prompt_template"],
                         sk["enabled_by_default"],
+                        sk["source"],
+                        sk["source_path"],
                         now,
                     ),
                 )

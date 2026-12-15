@@ -8,7 +8,7 @@ import pytest
 import yt_dlp
 from fastapi.testclient import TestClient
 
-from app.bilibili_adapter import YtDlpBilibiliAdapter
+from app.core.bilibili_adapter import YtDlpBilibiliAdapter
 from app.main import create_app
 
 BASE = "http://127.0.0.1"
@@ -102,7 +102,7 @@ def test_adapter_alone_is_disabled(client, tmp_path):
 
 
 def test_recovery_never_inherits_previous_session(client, tmp_path):
-    from app.batch_runner import recover_interrupted_tasks
+    from app.services.batch_runner import recover_interrupted_tasks
 
     client.put("/api/site-access", json=CONSENT).raise_for_status()
     course = client.post("/api/courses/inbox", json={"raw_text": VIDEO}).json()["added_or_matched"][0]

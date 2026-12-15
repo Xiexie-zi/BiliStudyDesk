@@ -6,7 +6,9 @@ import threading
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from app.batch_runner import (
+from app.core.config import AppPaths
+from app.core.db import Database
+from app.services.batch_runner import (
     BatchValidationError,
     _call_with_supported_options,
     get_batch_detail,
@@ -15,8 +17,6 @@ from app.batch_runner import (
     prepare_batch_job,
     run_batch,
 )
-from app.config import AppPaths
-from app.db import Database
 
 
 @dataclass

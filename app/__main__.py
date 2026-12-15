@@ -17,7 +17,7 @@ from contextlib import contextmanager
 
 import uvicorn
 
-from app.config import AppPaths
+from app.core.config import AppPaths
 
 
 DEFAULT_PORT = 8766
