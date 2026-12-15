@@ -1,5 +1,16 @@
 # 版本记录
 
+## 0.2.0 · 2026-12-15
+
+新增 Skill 分析工作台、精简分集简要笔记并重构为分层架构。
+
+- 新增独立一级菜单 **「Skill 分析」** 工作台：自动同步仓库 `skills/*/SKILL.md` 及关联 `references/*.md`，支持多文件 `.md`/`.txt` 导入、新建/编辑/重置、全课或抽样分集运行、超长字幕分段汇总、自由格式 Markdown 报告渲染、自动将 `[P集数 MM:SS]` 转为原片跳转链接以及历史报告管理。
+- 仓库内置 [`course-quality-evaluator`](skills/course-quality-evaluator/SKILL.md) 科学课程质量与适配度评估 Skill（100 分六维 BARS 量表、准确性/结构底线封顶、分级勘误清单与学习者适配度独立诊断）。
+- 精简「字幕与笔记」页的逐集笔记为「一句话核心概览 + 按时间顺序排列的带时间戳知识点要点」，在页面顶部明示来源与提示词，并提供一键「用 Skill 深挖」跳转；移除旧版审阅推荐卡、冗长正文与冗余模块。
+- 后端重构为 `app/api/`、`app/services/`、`app/core/` 三层架构，前端拆分为零构建模块化原生脚本（`core.js`、`home.js`、`batches.js`、`results.js`、`skills.js`、`models.js`、`main.js`），新增[架构说明](docs/architecture.md)并完善[参与开发](CONTRIBUTING.md)。
+- 补充完整技术栈徽章、GitHub Topics 与 `pyproject.toml` 元数据，全面同步英文文档 [docs/README.en.md](docs/README.en.md)。
+- 仍仅发布 MIT 源码，不含 Python 运行时、模型权重、FFmpeg 二进制或真实课程数据。
+
 ## 0.1.0 · 2026-12-15
 
 首个公开源码版本。

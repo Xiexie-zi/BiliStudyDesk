@@ -4,12 +4,42 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "bilistudydesk"
-version = "0.1.0"
-description = "Local-first workbench for timestamped course subtitles and per-episode AI notes"
+version = "0.2.0"
+description = "Local-first workbench for timestamped course subtitles, concise per-episode notes, and Markdown Skill analysis"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
 requires-python = ">=3.11"
+keywords = [
+    "bilibili",
+    "subtitles",
+    "whisper",
+    "faster-whisper",
+    "fastapi",
+    "sqlite",
+    "yt-dlp",
+    "ollama",
+    "llm",
+    "agent-skills",
+    "markdown",
+    "study-notes",
+    "local-first",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Web Environment",
+    "Framework :: FastAPI",
+    "Intended Audience :: Education",
+    "Intended Audience :: End Users/Desktop",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Education",
+    "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
 dependencies = [
     "fastapi>=0.115.0",
     "uvicorn[standard]>=0.32.0",
