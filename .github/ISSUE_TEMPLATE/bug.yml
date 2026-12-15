@@ -1,0 +1,30 @@
+name: 错误报告
+description: 记录可复现的问题，不要上传真实课程数据或凭据
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        此表单会公开。请勿上传 Cookie、密钥、数据库、带签名的网址、HAR、未脱敏的截图或字幕。
+        如涉及安全问题，请使用 [私密报告](https://github.com/Xiexie-zi/BiliStudyDesk/security/advisories/new)。
+  - type: input
+    id: environment
+    attributes:
+      label: 版本、操作系统和 Python 版本
+      placeholder: v0.1.0 / Windows 11 / Python 3.13
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 如何复现
+      description: 优先使用首页示例或自己编写的几行字幕。
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: 预期结果和实际结果
+      description: 可附脱敏错误码、任务阶段、模型协议和字幕格式。
+    validations:
+      required: true

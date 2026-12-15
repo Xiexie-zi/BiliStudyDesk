@@ -1,0 +1,185 @@
+[
+  {
+    "id": "kimi",
+    "group": "国产服务",
+    "label": "Kimi · 月之暗面",
+    "protocol": "openai_compatible",
+    "url": "https://api.moonshot.cn/v1",
+    "models": [
+      "kimi-k3.1-pro",
+      "kimi-k3.1-pro-highspeed"
+    ],
+    "hint": "使用 Kimi 开放平台国内站的 API Key。",
+    "docs": "https://platform.kimi.com/docs/get-api-key"
+  },
+  {
+    "id": "qwen",
+    "group": "国产服务",
+    "label": "Qwen · 通义千问",
+    "protocol": "openai_compatible",
+    "url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    "models": [
+      "qwen-plus",
+      "qwen3.8-flash",
+      "qwen3.7-plus"
+    ],
+    "hint": "使用阿里云百炼对应地域的 API Key。如需专属地址，请选择地域并填写业务空间 ID。",
+    "docs": "https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope"
+  },
+  {
+    "id": "mimo",
+    "group": "国产服务",
+    "label": "MiMo · 小米",
+    "protocol": "openai_compatible",
+    "url": "https://api.xiaomimimo.com/v1",
+    "models": [
+      "mimo-v2.6-flash",
+      "mimo-v2.6-pro"
+    ],
+    "hint": "使用小米 MiMo 开放平台的按量付费 API Key。",
+    "docs": "https://mimo.mi.com/docs/zh-CN/quick-start/summary/first-api-call"
+  },
+  {
+    "id": "minimax",
+    "group": "国产服务",
+    "label": "MiniMax",
+    "protocol": "openai_compatible",
+    "url": "https://api.minimax.cn/v1",
+    "models": [
+      "MiniMax-M3.1-Flash",
+      "MiniMax-M4",
+      "MiniMax-M3"
+    ],
+    "hint": "使用 MiniMax 国内站的 API Key，模型 ID 区分大小写。",
+    "docs": "https://platform.minimaxi.com/docs/guides/text-generation"
+  },
+  {
+    "id": "deepseek",
+    "group": "国产服务",
+    "label": "DeepSeek",
+    "protocol": "openai_compatible",
+    "url": "https://api.deepseek.com",
+    "models": [
+      "deepseek-flash",
+      "deepseek-v4-pro"
+    ],
+    "hint": "使用 DeepSeek 开放平台密钥。",
+    "docs": "https://api-docs.deepseek.com/"
+  },
+  {
+    "id": "glm",
+    "group": "国产服务",
+    "label": "GLM · 智谱",
+    "protocol": "openai_compatible",
+    "url": "https://open.bigmodel.cn/api/paas/v4",
+    "models": [
+      "glm-5.4"
+    ],
+    "hint": "适用于智谱开放平台的通用推理服务。",
+    "docs": "https://docs.bigmodel.cn/cn/guide/start/quick-start"
+  },
+  {
+    "id": "doubao",
+    "group": "国产服务",
+    "label": "豆包 · 火山方舟",
+    "protocol": "openai_compatible",
+    "url": "https://ark.cn-beijing.volces.com/api/v3",
+    "models": [
+      "doubao-seed-2-1-pro-260915"
+    ],
+    "hint": "可按火山方舟控制台填写已开通的模型 ID 或推理接入点 ID。",
+    "docs": "https://docs.volcengine.com/docs/ark/base-url-and-authentication?lang=zh"
+  },
+  {
+    "id": "siliconflow",
+    "group": "国产服务",
+    "label": "硅基流动",
+    "protocol": "openai_compatible",
+    "url": "https://api.siliconflow.cn/v1",
+    "models": [
+      "Qwen/Qwen2.5-72B-Instruct"
+    ],
+    "hint": "从列表选取对话模型，保留模型名中的组织前缀。",
+    "docs": "https://docs.siliconflow.cn/docs/api/chat-completions-post"
+  },
+  {
+    "id": "openai",
+    "group": "其他服务",
+    "label": "OpenAI · Chat Completions",
+    "protocol": "openai_compatible",
+    "url": "https://api.openai.com/v1",
+    "models": [
+      "gpt-4o-mini"
+    ],
+    "hint": "标准 Chat Completions 接口。",
+    "docs": "https://developers.openai.com/api/docs/guides/structured-outputs"
+  },
+  {
+    "id": "responses",
+    "group": "其他服务",
+    "label": "OpenAI · Responses",
+    "protocol": "openai_responses",
+    "url": "https://api.openai.com/v1",
+    "models": [
+      "gpt-4o-mini"
+    ],
+    "hint": "使用 Responses 接口，每次请求都设置 store=false。",
+    "docs": "https://developers.openai.com/api/reference/resources/responses/methods/create/"
+  },
+  {
+    "id": "claude",
+    "group": "其他服务",
+    "label": "Claude · Anthropic",
+    "protocol": "anthropic",
+    "url": "https://api.anthropic.com/v1",
+    "models": [
+      "claude-haiku-5-5",
+      "claude-sonnet-5-5"
+    ],
+    "hint": "使用 Claude Messages 原生协议。",
+    "docs": "https://platform.claude.com/docs/en/api/messages/create"
+  },
+  {
+    "id": "gemini",
+    "group": "其他服务",
+    "label": "Gemini · Google",
+    "protocol": "gemini",
+    "url": "https://generativelanguage.googleapis.com/v1beta",
+    "models": [
+      "gemini-3.8-flash",
+      "gemini-3.5-flash-lite"
+    ],
+    "hint": "使用 Gemini Developer API 的 generateContent 接口。",
+    "docs": "https://ai.google.dev/api/generate-content"
+  },
+  {
+    "id": "openrouter",
+    "group": "其他服务",
+    "label": "OpenRouter",
+    "protocol": "openai_compatible",
+    "url": "https://openrouter.ai/api/v1",
+    "models": [],
+    "hint": "请获取模型列表，选择支持对话的模型。",
+    "docs": "https://openrouter.ai/docs/quickstart"
+  },
+  {
+    "id": "ollama",
+    "group": "本机接口",
+    "label": "Ollama",
+    "protocol": "ollama",
+    "url": "http://127.0.0.1:11434",
+    "models": [],
+    "hint": "启动 Ollama 后获取已安装模型。只连接本机端口，若选择云模型，服务可能转发内容。",
+    "docs": "https://docs.ollama.com/api/chat"
+  },
+  {
+    "id": "lmstudio",
+    "group": "本机接口",
+    "label": "LM Studio / 本机兼容接口",
+    "protocol": "local_openai",
+    "url": "http://127.0.0.1:1234/v1",
+    "models": [],
+    "hint": "先在本机启动兼容 Chat Completions 的模型服务，再获取模型列表。",
+    "docs": "https://lmstudio.ai/docs/developer/openai-compat"
+  }
+]

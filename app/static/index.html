@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>BiliStudyDesk · B站课程批量整理</title>
+  <link rel="icon" type="image/svg+xml" href="/static/mark.svg" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#home">
+      <img src="/static/mark.svg" alt="" width="40" height="40" />
+      <span>视频笔记<small>BiliStudyDesk</small></span>
+    </a>
+    <nav id="navTabs" aria-label="工作台导航">
+      <button class="tab active" data-tab="home" aria-current="page"><i data-icon="home"></i>开始处理</button>
+      <button class="tab" data-tab="inbox"><i data-icon="library"></i>视频库</button>
+      <button class="tab" data-tab="batches"><i data-icon="layers"></i>选集与导入</button>
+      <button class="tab" data-tab="queue"><i data-icon="queue"></i>任务队列<span id="queueCount" class="counter hidden"></span></button>
+      <button class="tab" data-tab="results"><i data-icon="book"></i>字幕与笔记</button>
+      <button class="tab" data-tab="settings"><i data-icon="settings"></i>模型与设置</button>
+      <details id="moreTools">
+        <summary><i data-icon="box"></i>课程工具<i data-icon="down"></i></summary>
+        <button class="tab" data-tab="review">审阅推荐卡</button>
+        <button class="tab" data-tab="export">导出与检索</button>
+      </details>
+    </nav>
+    <div class="service"><span class="dot"></span><span id="healthBadge" role="status">正在连接本机</span></div>
+  </aside>
+  <main class="container">
+    <header class="page-head">
+      <div><h1 id="pageTitle">开始处理</h1><p id="pageIntro">按分集整理字幕、生成学习笔记，点击时间戳回看原片。</p></div>
+      <button class="mode-link" id="modeBadge" data-open-model>正在读取模型</button>
+    </header>
+    <div id="toast" class="toast hidden" role="status"></div>
+    <div id="restartNotice" class="notice warning hidden" role="alert">后台仍是旧版本。请先退出旧服务，再双击“启动工作台.cmd”并刷新页面。</div>
+
+    <section id="tab-home" class="panel active">
+      <div class="card composer">
+        <fieldset id="quickForm" class="plain">
+          <div class="composer-head">
+            <div class="underline-tabs">
+              <button id="sourceOffline" aria-pressed="true"><i data-icon="upload"></i>本地字幕</button>
+              <button id="sourceOnline" aria-pressed="false"><i data-icon="link"></i>视频链接</button>
+            </div>
+            <span class="hint" id="quickCount">每批最多 30 集</span>
+          </div>
+          <div id="accessNotice" class="notice hidden">
+            <span id="siteStatus" role="status"></span>
+            <button class="link-btn" id="accessSettings">管理站点权限</button>
+          </div>
+          <div class="entry-field">
+            <textarea id="inboxInput" rows="4" aria-label="B 站链接或 BV 号" aria-describedby="entryHelp inboxErrors" spellcheck="false" placeholder="粘贴 B 站链接、BV 号或分享文本，每行一条"></textarea>
+            <div class="entry-foot">
+              <span class="hint" id="entryHelp">默认 P1，带 ?p=3 时处理 P3。支持 b23.tv 短链。</span>
+              <button class="link-btn hidden" id="clearInput">清空</button>
+            </div>
+          </div>
+          <div id="quickRangeRow" class="page-range hidden">
+            <label for="quickRange">指定分集</label>
+            <input id="quickRange" type="text" maxlength="320" autocomplete="off" placeholder="选填，如 2-5, 8" aria-describedby="rangeHelp" />
+            <span id="rangeHelp" class="hint">留空按链接处理，填写后以这里为准。</span>
+          </div>
+          <div id="linkPreview" aria-live="polite"></div>
+          <div id="quickOffline" class="offline-box hidden">
+            <label for="quickFile" class="file-box"><i data-icon="upload"></i><span>选择字幕文件<small>支持 SRT、VTT、BCC、JSON、JSON3 和带时间戳的 TXT</small></span>
+              <input type="file" id="quickFile" accept=".srt,.vtt,.json,.json3,.bcc,.txt" /></label>
+            <label>或粘贴带时间戳的字幕
+              <textarea id="quickSubtitle" rows="4" placeholder="[00:05] 队列遵循先进先出的原则。&#10;[00:12] 新元素进入队尾，从队头取出最早的元素。"></textarea>
+            </label>
+          </div>
+          <div class="composer-options">
+            <div class="segments" id="outputMode" role="group" aria-label="生成内容">
+              <button id="onlyText" aria-pressed="true"><i data-icon="text"></i>仅字幕</button>
+              <button id="alsoNotes" aria-pressed="false"><i data-icon="spark"></i>字幕 + AI 笔记</button>
+            </div>
+            <label id="quickTranscribeRow" class="inline"><input type="checkbox" id="quickTranscribe" /> 未获取到字幕时自动用 Whisper 转写（可能下载音频）</label>
+            <p id="quickSubtitleHint" class="hint">优先复用已有文本或提取 B 站人工、AI 字幕。部分字幕需要登录，可在「模型与设置 → 会话与转写」配置。</p>
+          </div>
+          <div id="quickInfo" class="hidden">
+            <span id="quickPrivacy"></span>
+            <button id="quickLocal" class="link-btn hidden">启用本机 Qwen</button>
+            <button class="link-btn" data-open-model>模型设置</button>
+          </div>
+          <div id="inboxErrors" role="alert" class="error"></div>
+          <div class="composer-actions">
+            <button id="fillExample" class="link-btn">填入示例字幕</button>
+            <div class="actions" id="quickExtras">
+              <button class="light" id="btnPickAdded"><i data-icon="layers"></i>先选分集</button>
+              <button class="link-btn" id="btnAddInbox">仅存入视频库</button>
+            </div>
+            <button id="quickStart" class="primary large"><span id="quickLabel">开始处理</span><i data-icon="arrow"></i></button>
+          </div>
+        </fieldset>
+      </div>
+      <div class="section-heading">
+        <h2>最近任务</h2>
+        <button class="link-btn" data-goto="queue">全部任务<i data-icon="right"></i></button>
+      </div>
+      <div id="recentTasks" class="card flush"></div>
+    </section>
+
+    <section id="tab-inbox" class="panel">
+      <div class="toolbar">
+        <label class="search"><i data-icon="search"></i><input id="courseSearch" type="search" aria-label="搜索视频" placeholder="搜索标题、作者或 BV 号" /></label>
+        <select id="courseFilter" aria-label="筛选视频">
+          <option value="all">全部视频</option><option value="ready">已有字幕</option><option value="empty">待处理</option>
+        </select>
+        <button id="btnRefreshCourses"><i data-icon="refresh"></i>刷新</button>
+        <button data-goto="home" class="primary"><i data-icon="plus"></i>添加视频</button>
+      </div>
+      <div class="card flush"><div id="coursesList"></div></div>
+      <div class="list-foot"><span id="courseCount"></span>
+        <label class="inline"><input type="checkbox" id="chkDeleteCourseFiles" />删除视频时一并清理本机音频与字幕</label>
+      </div>
+    </section>
+
+    <section id="tab-batches" class="panel">
+      <div class="grid-2 setup-grid">
+        <div class="card">
+          <div class="item-head"><h2>选择分集</h2><button class="link-btn" data-goto="home"><i data-icon="plus"></i>添加视频</button></div>
+          <div class="form-row bottom">
+            <label>视频<select id="batchCourseSelect"></select></label>
+            <button id="btnResolveCourse">展开 B 站目录</button>
+          </div>
+          <p class="hint" id="catalogHelp">展开目录可查看其他分集及真实标题。短链需要先展开。</p>
+          <div class="page-range hidden" id="pickerRangeRow">
+            <label for="pickerRange">指定分集</label>
+            <input type="text" id="pickerRange" autocomplete="off" maxlength="320" placeholder="如 2-5, 8" aria-describedby="pickerRangeError" />
+            <button id="applyRange">选中范围</button>
+          </div>
+          <div id="pickerRangeError" class="error" role="alert"></div>
+          <div id="episodePickerList" class="episode-grid"></div>
+          <div class="actions">
+            <button id="selectNext">选满未处理分集</button>
+            <button id="clearPages" class="link-btn">清空勾选</button>
+            <button id="includeCourse" class="link-btn">加入本批，继续选课</button>
+          </div>
+          <div id="batchSelections"></div>
+          <div class="notice" id="episodePickerStats"></div>
+        </div>
+        <div class="card">
+          <div class="item-head"><h2>处理选项</h2><button class="link-btn" data-open-model>模型设置</button></div>
+          <div id="batchProvider" class="notice"></div>
+          <div id="batchSkillChecks" hidden></div>
+          <label class="choice"><input type="checkbox" id="withNotes" /> 逐集生成 AI 总结与精炼正文</label>
+          <p class="hint" id="notesPrivacy"></p>
+          <label class="choice"><input type="checkbox" id="chkAutoTranscribeNoSub" /> 未获取到字幕时自动用 Whisper 转写（可能下载音频）</label>
+            <p class="hint">优先复用已有文本或提取 B 站人工、AI 字幕。部分字幕需要登录，可在「模型与设置 → 会话与转写」配置。</p>
+          <label>任务名称（可选）<input type="text" id="batchNameInput" placeholder="默认按创建时间命名" /></label>
+          <div class="actions">
+            <button id="btnCreateAndRunBatch" class="primary">创建并后台运行</button>
+            <button id="btnCreateBatch">仅创建，离线导入</button>
+          </div>
+        </div>
+      </div>
+      <details class="card import-card" id="importPanel">
+        <summary><i data-icon="upload"></i>导入字幕或本机音频<i data-icon="down"></i></summary>
+        <p class="hint">选择上方视频后，每次导入一集。导入只准备文本，后续可在字幕与笔记页生成总结。</p>
+        <label>目标分集<select id="importEpisodeSelect"></select></label>
+        <div class="grid-2">
+          <div>
+            <label>字幕文件或文本<textarea id="importSubtitleText" rows="3" placeholder="[00:10] 示例字幕文本"></textarea></label>
+            <input type="file" id="importSubtitleFile" aria-label="上传字幕" accept=".srt,.vtt,.json,.json3,.bcc,.txt" />
+            <div class="actions"><button id="btnImportSubtitle">导入字幕</button></div>
+          </div>
+          <div>
+            <label>本地音频<input type="file" id="importAudioFile" accept="audio/*,.mp3,.wav,.m4a" /></label>
+            <div class="actions">
+              <button id="btnImportAudio">上传音频并转写</button>
+              <button id="btnTranscribeLocal">转写已保存音频</button>
+            </div>
+          </div>
+        </div>
+        <div class="actions"><button id="btnImportReview" class="primary">查看本集字幕</button></div>
+      </details>
+    </section>
+
+    <section id="tab-queue" class="panel">
+      <div class="toolbar">
+        <div class="segments" id="queueFilter" role="group" aria-label="筛选任务">
+          <button data-filter="all" aria-pressed="true">全部</button><button data-filter="active" aria-pressed="false">处理中</button>
+          <button data-filter="todo" aria-pressed="false">待处理</button><button data-filter="done" aria-pressed="false">已完成</button>
+        </div>
+        <button id="btnRefreshBatches"><i data-icon="refresh"></i>刷新</button>
+      </div>
+      <div id="batchesList" class="list"></div>
+      <div class="list-foot">
+        <span id="batchCount"></span>
+        <label class="inline"><input type="checkbox" id="chkDeleteBatchFiles" />删除任务时一并清理未共享的本机缓存</label>
+      </div>
+    </section>
+
+    <section id="tab-results" class="panel">
+      <div id="emptyResults" class="card hidden"></div>
+      <div id="resultsBody">
+        <div class="card result-controls">
+          <div class="form-row">
+            <label>任务<select id="resultBatch"></select></label>
+            <label>视频与分集<select id="resultEpisode"></select></label>
+          </div>
+          <div class="actions">
+            <button id="btnSummarizeOne" class="primary"><i data-icon="spark"></i>总结本集</button>
+            <button id="btnSummarize">总结本批已有字幕</button>
+            <button id="btnZip"><i data-icon="download"></i>下载整批 ZIP</button>
+            <button id="btnRefreshResult" class="link-btn"><i data-icon="refresh"></i>刷新</button>
+          </div>
+          <div id="resultStatus" role="status" class="notice"></div>
+          <div class="actions hidden" id="resultActions"></div>
+        </div>
+        <div class="grid-2 reader-grid">
+          <div class="card">
+            <div class="item-head"><h2>原始字幕</h2>
+              <div class="actions"><button class="link-btn" id="copyText">复制</button><button id="btnText"><i data-icon="download"></i>TXT</button></div>
+            </div>
+            <div class="transcript-tools">
+              <label class="search"><i data-icon="search"></i><input id="transcriptSearch" type="search" aria-label="搜索本集字幕" placeholder="搜索本集字幕" /></label>
+              <span id="matchCount" class="hint" aria-live="polite"></span>
+              <button class="icon-btn" id="prevHit" aria-label="上一处匹配" title="上一处"><i data-icon="up"></i></button>
+              <button class="icon-btn" id="nextHit" aria-label="下一处匹配" title="下一处"><i data-icon="down"></i></button>
+            </div>
+            <div id="transcriptView" class="reading" tabindex="0" aria-label="原始字幕"></div>
+          </div>
+          <div class="card">
+            <div class="item-head"><h2>AI 笔记</h2>
+              <div class="actions"><button class="link-btn" id="copyNotes">复制</button><button id="btnMarkdown"><i data-icon="download"></i>Markdown</button></div>
+            </div>
+            <div id="noteView" class="reading" tabindex="0" aria-label="笔记正文"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- 旧版课程审核功能保留数据兼容性 -->
+    <section id="tab-review" class="panel">
+      <div class="grid-2">
+        <div class="card">
+          <div class="item-head"><h2>课程推荐卡</h2><button data-open-model>模型设置</button></div>
+          <div class="form-row">
+            <select id="reviewCourseSelect" aria-label="审阅课程"></select>
+            <button id="btnLoadCard">刷新推荐卡</button>
+          </div>
+          <div id="reviewProvider" class="notice"></div>
+          <div id="reviewSkillChecks" class="checks-row"></div>
+          <div class="actions">
+            <button id="btnAnalyze" class="primary">生成所选项目</button>
+            <span class="hint">手动生成将重新计算所选项目，保留人工修改。</span>
+          </div>
+          <div id="analysisFeedback" role="status" class="notice hidden"></div>
+          <div id="cardCoverage" class="coverage-banner">尚未加载课程</div>
+
+          <div class="subcard">
+            <h3>生成结果与原片证据</h3>
+            <div id="cardSources"></div>
+            <div id="cardDraftView" class="draft-view"></div>
+          </div>
+
+          <fieldset class="subcard" id="reviewFields" disabled>
+            <legend>人工审阅修改（补集重算时保留）</legend>
+            <div class="hint" id="humanOverrides"></div>
+            <label>课程概述：<textarea id="humanSummary" rows="3"></textarea></label>
+            <label>适用人群：<input type="text" id="humanAudience" /></label>
+            <label>推荐理由：<textarea id="humanReason" rows="2"></textarea></label>
+            <label>先修要求（每行一条）：<textarea id="humanPrereqs" rows="2"></textarea></label>
+            <label>核心知识点（每行一条）：<textarea id="humanConcepts" rows="3"></textarea></label>
+            <label>能回答的问题（每行一条）：<textarea id="humanQuestions" rows="3"></textarea></label>
+            <label>局限说明（每行一条）：<textarea id="humanLimitations" rows="2"></textarea></label>
+            <label>内部评语（仅本地保留，绝不导出）：<textarea id="humanInternalNotes" rows="2"></textarea></label>
+            <div class="actions">
+              <button class="primary" data-cmd="approved">认可并生成版本</button>
+              <button data-cmd="hold">暂存</button>
+              <button class="danger" data-cmd="rejected">不收录</button>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="card">
+          <h2>单项分析与提示词</h2>
+          <p class="hint">单项重算会保留同一份字幕的其他分析。提示词只影响 AI 模式，编辑后请先保存。</p>
+          <div id="skillsEditorList" class="list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tab 4: 导出 -->
+    <section id="tab-export" class="panel">
+      <div class="export-panel">
+        <div class="card">
+          <h2>导出已认可课程 &amp; 隔离 RAG 测试</h2>
+          <p class="hint">仅导出状态为「已认可」的课程卡（一门课一份 <code>&lt;BVID&gt;.md</code>）。未审核、暂存、不收录与内部评语绝不导出。</p>
+          <div class="form-row">
+            <label style="flex:1;">限定批次（可选，同时生成该批次索引）：
+              <select id="exportBatchSelect"></select>
+            </label>
+            <button id="btnViewBatchIndex">查看批次索引</button>
+          </div>
+          <div id="batchIndexView" class="draft-view"></div>
+          <div id="exportCourseList" class="episode-grid"></div>
+          <p class="hint">导出将更新 latest 目录。上次由工具生成且本次未选的卡片将从该目录移除。</p>
+          <div class="actions">
+            <button id="btnExportApproved" class="primary">导出已认可课程</button>
+          </div>
+          <div id="exportResult" class="draft-view"></div>
+
+          <div class="divider"></div>
+          <h3>隔离测试资料库检索验证</h3>
+          <div class="actions">
+            <input type="text" id="ragQueryInput" placeholder="输入课程问题，如：FastAPI 依赖注入怎么写？" />
+            <button id="btnRagQuery">试检索</button>
+          </div>
+          <div id="ragQueryResult" class="draft-view"></div>
+        </div>
+
+      </div>
+    </section>
+
+    <section id="tab-settings" class="panel">
+      <div class="toolbar">
+        <div class="underline-tabs" id="settingsNav">
+          <button data-section="ai" aria-pressed="true">模型配置</button>
+          <button data-section="local" aria-pressed="false">会话与转写</button>
+          <button data-section="calls" aria-pressed="false">调用记录</button>
+        </div>
+        <button id="btnReturn" class="link-btn hidden">返回</button>
+      </div>
+      <div id="prefs-ai" class="grid-2 model-grid">
+        <div class="card">
+          <h2>生成方式</h2>
+          <fieldset id="modelForm" class="plain" disabled>
+            <div class="modes" id="modelModes" role="group" aria-label="模型类型">
+              <button data-mode="local_extractive" aria-pressed="true"><i data-icon="text"></i>仅字幕<small>不调用 AI</small></button>
+              <button data-mode="local_qwen" aria-pressed="false"><i data-icon="cpu"></i>本机 Qwen<small id="qwenState">无需密钥</small></button>
+              <button data-mode="api" aria-pressed="false"><i data-icon="network"></i>模型 API<small>云端或本机服务</small></button>
+            </div>
+            <p id="localHelp" class="hint">只提取字幕或在本机转写，随时可以补做总结。</p>
+            <p id="qwenHelp" class="hint hidden"></p>
+            <div id="remoteFields" class="hidden">
+              <label for="providerPreset">服务商</label>
+              <div class="provider-grid" id="domesticProviders"></div>
+              <select id="providerPreset" aria-label="全部服务商"></select>
+              <div class="hint preset-help"><span id="presetHint"></span> <a id="providerDocs" target="_blank" rel="noopener noreferrer">官方文档 ↗</a></div>
+              <div id="qwenLocation" class="form-row hidden">
+                <label>百炼地域与地址
+                  <select id="qwenRegion">
+                    <option value="">北京 · 公共地址</option>
+                    <option value="cn-beijing">北京 · 专属地址</option>
+                    <option value="ap-southeast-1">新加坡 · 专属地址</option>
+                    <option value="us-east-1">美国（弗吉尼亚）· 专属地址</option>
+                    <option value="ap-northeast-1">日本（东京）· 专属地址</option>
+                  </select>
+                </label>
+                <label id="workspaceRow" class="hidden">业务空间 ID
+                  <input id="qwenWorkspace" type="text" autocomplete="off" spellcheck="false" maxlength="63" placeholder="从百炼控制台复制 Workspace ID" />
+                </label>
+              </div>
+              <details id="apiAdvanced">
+                <summary><span id="endpointLabel">接口协议与地址</span><i data-icon="down"></i></summary>
+                <label>API 协议
+                  <select id="setProviderMode">
+                    <option value="openai_compatible">OpenAI 兼容 · Chat Completions</option>
+                    <option value="openai_responses">OpenAI · Responses</option>
+                    <option value="anthropic">Anthropic · Messages</option>
+                    <option value="gemini">Gemini · generateContent</option>
+                    <option value="ollama">Ollama · 本机原生</option>
+                    <option value="local_openai">LM Studio · 本机 OpenAI 兼容</option>
+                  </select>
+                </label>
+                <label>服务地址（Base URL）<input type="text" autocomplete="off" id="setLlmBaseUrl" spellcheck="false" placeholder="https://example.com/v1" /></label>
+                <label class="inline"><input id="setStructured" type="checkbox" /> 使用 JSON Schema 约束笔记格式和连接测试</label>
+                <p class="hint">仅在所选服务和模型支持时开启。</p>
+              </details>
+              <label><span id="keyLabel">API Key</span>
+                <input type="password" id="setLlmApiKey" autocomplete="new-password" placeholder="粘贴密钥，不含 Bearer 前缀" />
+              </label>
+              <div class="hint" id="apiKeyStatusHint"></div>
+              <div class="form-row bottom">
+                <label>模型名称<input type="text" list="modelSuggestions" id="setLlmModel" autocomplete="off" spellcheck="false" placeholder="手动填写或获取模型列表" /></label>
+                <datalist id="modelSuggestions"></datalist>
+                <button id="btnListModels">获取模型列表</button>
+              </div>
+              <div id="modelShortcuts" class="model-shortcuts hidden" role="group" aria-label="常用模型名称"></div>
+              <select id="modelChoices" class="hidden" aria-label="服务返回的可用模型"></select>
+              <p class="hint" id="apiNotice"></p>
+            </div>
+            <label id="clearApiKeyRow" class="inline hidden"><input type="checkbox" id="clearApiKey" /> 清除当前密钥，切回仅字幕（常用配置单独管理）</label>
+            <div class="actions model-actions">
+              <button id="btnTestModel" class="hidden">测试连接</button>
+              <button id="btnSaveModel" class="primary">保存设置</button>
+              <button id="btnDiscardModel" class="link-btn hidden">放弃更改</button>
+            </div>
+          </fieldset>
+          <div id="modelFeedback" class="notice hidden" role="status"></div>
+          <button id="modelContinue" class="link-btn hidden"></button>
+        </div>
+        <div class="card saved-models">
+          <h2>当前使用</h2>
+          <div id="savedProvider" class="notice"></div>
+          <button id="pinModel" class="hidden"><i data-icon="star"></i>收藏当前配置</button>
+          <div class="divider"></div>
+          <h2>常用配置</h2>
+          <p class="hint">收藏会在本机数据库另存一份地址、模型和密钥。切换配置不会自动发送字幕。</p>
+          <div id="profiles" class="list"></div>
+          <div class="divider"></div>
+          <p class="hint">启用 AI 后，选择「字幕 + AI 笔记」开始新任务，也可以给已完成的视频补做总结。</p>
+          <button class="link-btn" data-goto="results">查看字幕与笔记<i data-icon="right"></i></button>
+        </div>
+      </div>
+      <div class="card hidden" id="prefs-calls">
+        <div class="item-head"><h2>最近的 AI 调用</h2><button id="btnRefreshCalls">刷新记录</button></div>
+        <p class="hint">显示最近 20 次测试和分析，包括分段请求。获取模型列表和复用缓存不计入。</p>
+        <div id="modelCalls" class="list"></div>
+      </div>
+      <div id="prefs-local" class="card hidden">
+          <h2>站点采集权限</h2>
+          <p class="hint">默认关闭，导入字幕和本地音频无需开启。依据<a href="https://game.bilibili.com/licence/h5/" target="_blank" rel="noopener noreferrer">平台用户协议</a>第 4.2.11 条，使用自动采集前需取得平台明确书面许可。登录或购买课程不代表取得这项许可。</p>
+          <div id="siteChecks">
+            <label class="choice"><input type="checkbox" id="platformPermission" />我已取得平台允许自动获取相关数据的明确书面许可。</label>
+            <label class="choice"><input type="checkbox" id="contentPermission" />我有权按所选方式处理这些内容，仅在授权范围内使用。</label>
+          </div>
+          <div class="actions"><button id="toggleSite" disabled>本次启动期间启用采集</button></div>
+          <p id="siteFeedback" class="hint" role="status"></p>
+          <div class="divider"></div>
+          <h2>B 站会话</h2>
+          <p class="hint">凭据仅用于 B 站采集，保存会话不会启用采集。粘贴的 Cookie 明文保存在本机数据库，请勿分享 data 目录。</p>
+          <label>本地 B 站 cookies.txt 路径<input type="text" id="setCookiePath" /></label>
+          <label>或直接粘贴 B 站 Cookie / Netscape 文本（留空保持不变）<textarea id="setCookieText" rows="2" autocomplete="off" spellcheck="false" placeholder="仅使用本人的 B 站会话"></textarea></label>
+          <div class="hint" id="cookieStatusHint"></div>
+          <label><input type="checkbox" id="clearCookie" /> 保存时清除已存会话及路径，恢复匿名使用</label>
+          <div class="divider"></div>
+          <h2>Whisper 转写</h2>
+          <label>Whisper 模型大小
+            <select id="setWhisperSize">
+              <option value="tiny">tiny</option>
+              <option value="base">base</option>
+              <option value="small">small</option>
+              <option value="medium">medium</option>
+            </select>
+          </label>
+          <label>Whisper 设备
+            <select id="setWhisperDevice">
+              <option value="auto">auto（优先 CUDA）</option>
+              <option value="cuda">cuda</option>
+              <option value="cpu">cpu</option>
+            </select>
+          </label>
+          <label>HuggingFace 镜像地址（可选，如 https://hf-mirror.com）
+            <input type="text" id="setHfEndpoint" placeholder="https://hf-mirror.com" />
+          </label>
+          <label>本地 Whisper 模型目录（可选，填写本地已下载模型路径以跳过联网拉取）
+            <input type="text" id="setWhisperModelPath" placeholder="例如：C:\models\faster-whisper-small" />
+          </label>
+          <label>站点请求间隔（秒）<input type="number" min="0" step="0.5" id="setDelaySec" /></label>
+          <div class="actions">
+            <button id="btnSaveSettings" class="primary">保存会话与转写设置</button>
+          </div>
+      </div>
+    </section>
+  </main>
+  <script src="/static/icons.js"></script>
+  <script src="/static/models.js"></script>
+  <script src="/static/results.js"></script>
+  <script src="/static/home.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

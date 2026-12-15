@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bilistudydesk"
+version = "0.1.0"
+description = "Local-first workbench for timestamped course subtitles and per-episode AI notes"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pydantic>=2.9.0",
+    "python-multipart>=0.0.26",
+    "httpx>=0.27.0",
+    "yt-dlp>=2026.6.9",
+    "faster-whisper>=1.2.1",
+    "imageio-ffmpeg>=0.6.0",
+    "numpy>=1.26.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3.0"]
+
+[project.urls]
+Repository = "https://github.com/Xiexie-zi/BiliStudyDesk"
+Issues = "https://github.com/Xiexie-zi/BiliStudyDesk/issues"
+
+[tool.setuptools.packages.find]
+include = ["app", "app.*"]
+
+[tool.setuptools.package-data]
+app = ["static/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

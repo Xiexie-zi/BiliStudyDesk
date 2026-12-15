@@ -1,0 +1,17 @@
+name: 功能建议
+description: 描述一个具体的学习或整理场景
+title: "[Feature] "
+body:
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 你要完成什么任务？现在卡在哪里？
+      description: 请用虚构示例，不要贴入真实凭据或受限内容。
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: 你希望得到什么结果？
+    validations:
+      required: true
