@@ -5,12 +5,8 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-08796c)](LICENSE)
 [![Python](https://img.shields.io/badge/Python-3.11%2B-3776ab?logo=python&logoColor=white)](pyproject.toml)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115%2B-009688?logo=fastapi&logoColor=white)](pyproject.toml)
-[![Pydantic](https://img.shields.io/badge/Pydantic-v2-e92063?logo=pydantic&logoColor=white)](pyproject.toml)
 [![SQLite](https://img.shields.io/badge/SQLite-WAL-003b57?logo=sqlite&logoColor=white)](docs/architecture.md)
 [![faster-whisper](https://img.shields.io/badge/faster--whisper-1.2%2B-4a5568)](docs/models.md)
-[![yt-dlp](https://img.shields.io/badge/yt--dlp-2026.6%2B-d93025)](pyproject.toml)
-[![Vanilla JS](https://img.shields.io/badge/Frontend-Vanilla%20JS-f7df1e?logo=javascript&logoColor=000)](docs/architecture.md)
-[![LLM APIs](https://img.shields.io/badge/LLM-OpenAI%20%7C%20Claude%20%7C%20Gemini%20%7C%20Ollama-6366f1)](docs/models.md)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-SKILL.md-0f766e)](skills/README.md)
 
 看长视频学东西，很多时候最缺的不是“再来一个千篇一律的 AI 总结”，而是一份**按分集收齐、带时间戳、能随时搜关键词并跳回原片核对**的干净字幕底稿。
